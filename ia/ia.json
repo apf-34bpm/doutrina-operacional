@@ -1,0 +1,36 @@
+{
+ "versao": "e5dfb72ef8",
+ "dim": 384,
+ "escala": 0.0013919728478108803,
+ "total": 14827,
+ "modelo": [
+  "modelo.part00",
+  "modelo.part01",
+  "modelo.part02",
+  "modelo.part03",
+  "modelo.part04",
+  "modelo.part05",
+  "modelo.part06",
+  "modelo.part07",
+  "modelo.part08"
+ ],
+ "wasm": [
+  "wasm.part00",
+  "wasm.part01",
+  "wasm.part02",
+  "wasm.part03"
+ ],
+ "vetores": [
+  "vetores.part00",
+  "vetores.part01"
+ ],
+ "bytes": 49955799,
+ "lim": {
+  "piso": 0.8,
+  "teto": 0.9,
+  "forte": 0.86,
+  "janela": 0.012,
+  "cobMin": 0.34,
+  "minLex": 0.835
+ }
+}
