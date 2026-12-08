@@ -171,7 +171,11 @@ async function telaBusca(p) {
   const termos = r.termos;
   let res = r.res;
   // Sem base: nenhum trecho cobre a pergunta de forma suficiente
-  const forte = res.filter(x => x.cob >= (termos.length >= 3 ? 0.5 : 0.99));
+  // Mais recentes primeiro: entre os trechos que tratam do assunto, ordena pelo ano do documento
+  const anoDe = x => (DOCS[x.d] && DOCS[x.d].a) || 0;
+  const recentes = (a, b) => anoDe(b) - anoDe(a) || b.score - a.score;
+  const forte = res.filter(x => x.cob >= (termos.length >= 3 ? 0.5 : 0.99)).sort(recentes);
+  res = [...forte, ...res.filter(x => !forte.includes(x))];
   const achou = !!faq || forte.length > 0;
   if (registrarPendente) { registrar(q, achou, res[0]); registrarPendente = false; }
   ultimo = { q, termos, res };
@@ -183,7 +187,7 @@ async function telaBusca(p) {
   // trechos encontrados (máx. 2 por documento)
   const cont = {}; const lista = [];
   for (const x of (achou ? res : res.slice(0, 0))) { const k = x.d; cont[k] = (cont[k] || 0) + 1; if (cont[k] <= 2) lista.push(x); if (lista.length >= 20) break; }
-  if (lista.length) html += `<h3 style="font-family:var(--titulo);color:var(--marinho);margin:18px 0 4px">Trechos encontrados</h3>` + lista.map(x => cartaoTrecho(x, termos, q)).join('');
+  if (lista.length) html += `<h3 style="font-family:var(--titulo);color:var(--marinho);margin:18px 0 4px">Trechos encontrados <span class="pag">· mais recentes primeiro</span></h3>` + lista.map(x => cartaoTrecho(x, termos, q)).join('');
   else if (!achou && res.length) html += `<details class="card" style="margin-top:12px"><summary>Ver trechos com correspondência parcial (${Math.min(res.length, 10)})</summary>${res.slice(0, 10).map(x => cartaoTrecho(x, termos, q)).join('')}</details>`;
   if (!pronto.estudo) html += `<p class="ref" style="margin-top:12px">Os materiais de estudo ainda estão carregando; refaça a busca em instantes para incluí-los.</p>`;
   R.innerHTML = html;
@@ -348,7 +352,7 @@ async function montarLivre(tema) {
   if (!pronto.normas) { toast('Aguarde o carregamento das normas'); return; }
   $('#pt-folha').innerHTML = '<div style="padding:40px" class="carregando"><div class="spin"></div>Montando a instrução a partir do acervo…</div>';
   const r = await buscarW({ q: tema, expandir: expansao(tema), soNormas: true, limite: 40 });
-  const forte = r.res.filter(x => x.cob >= (r.termos.length >= 3 ? 0.5 : 0.99));
+  const forte = r.res.filter(x => x.cob >= (r.termos.length >= 3 ? 0.5 : 0.99)).sort((a, b) => ((DOCS[b.d] || {}).a || 0) - ((DOCS[a.d] || {}).a || 0) || b.score - a.score);
   if (!forte.length) { folha = { titulo: tema, secoes: [{ t: 'Sem base no acervo', i: ['Não foi localizada norma no acervo que trate deste assunto.'] }], refs: [] }; desenhar(); return; }
   const porDoc = new Map();
   for (const x of forte) { if (!porDoc.has(x.d)) porDoc.set(x.d, []); porDoc.get(x.d).push(x); }
