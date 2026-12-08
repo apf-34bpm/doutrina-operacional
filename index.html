@@ -23,6 +23,7 @@
       <a href="#/" data-v="inicio">Início</a>
       <a href="#/busca" data-v="busca">Pesquisar</a>
       <a href="#/preturno" data-v="preturno">Pré-Turno</a>
+      <a href="#/folder" data-v="folder">Folder</a>
       <a href="#/checklists" data-v="checklists">Checklists</a>
       <a href="#/temas" data-v="temas">Mais consultados</a>
       <a href="#/favoritos" data-v="favoritos">Favoritos</a>
@@ -49,6 +50,7 @@
     </div>
     <div class="atalhos">
       <a class="atalho" href="#/preturno"><b>Gerar Instrução Pré-Turno</b><span>Folha A4 pronta para imprimir ou enviar no WhatsApp.</span></a>
+      <a class="atalho" href="#/folder"><b>Criar folder</b><span>Panfleto de orientação para operações e eventos, pronto para imprimir ou enviar.</span></a>
       <a class="atalho" href="#/checklists"><b>Checklists de ocorrência</b><span>Passo a passo para marcar durante o atendimento.</span></a>
       <a class="atalho" href="#/temas"><b>Temas mais consultados</b><span>O que a tropa mais pesquisa e onde faltam normas.</span></a>
       <a class="atalho" href="#/acervo"><b>Acervo e vigência</b><span>Todas as normas, com selo de vigência.</span></a>
@@ -66,6 +68,7 @@
       </form>
       <div class="filtros" id="filtros"></div>
     </div>
+    <div id="ia-cartao"></div>
     <div id="resultados"></div>
   </section>
 
@@ -98,6 +101,29 @@
   </section>
 
   <!-- CHECKLISTS -->
+  <section class="vista" id="v-folder">
+    <div class="cab"><h2>Folder de orientação</h2><div class="filete"></div>
+      <p>Monte um panfleto para operações e eventos. Escolha o tema, informe o nome do evento e clique em qualquer texto do folder para editar antes de exportar.</p></div>
+    <div class="pt">
+      <div class="card form no-print">
+        <label for="fd-tema">Tema</label>
+        <select id="fd-tema"></select>
+        <label for="fd-evento">Evento / Operação</label>
+        <input id="fd-evento" placeholder="Ex.: CARNAVAL 2027">
+        <label for="fd-sub">Subtítulo do evento (opcional)</label>
+        <input id="fd-sub" placeholder="Ex.: Orientações à tropa">
+        <label for="fd-cor">Cor do destaque</label>
+        <select id="fd-cor"><option value="vermelho">Vermelho</option><option value="marinho">Azul-marinho</option><option value="dourado">Dourado</option></select>
+        <button class="btn-g m" id="fd-gerar">Montar folder</button>
+        <button class="btn-g c" id="fd-mais">+ Adicionar quadro</button>
+        <button class="btn-g v" id="fd-pdf">Exportar PDF (A4)</button>
+        <button class="btn-g c" id="fd-png">Exportar imagem PNG (WhatsApp)</button>
+        <p class="dica">Toque em uma imagem para trocá-la. Para remover um quadro, apague o texto dele. A letra se ajusta sozinha para caber em uma folha.</p>
+        <p class="dica" id="fd-aviso"></p>
+      </div>
+      <div class="fd-paleta" id="fd-paleta" hidden></div><div class="palco" id="fd-palco"><div class="escala" id="fd-escala"><div id="fd-folha"></div></div></div>
+    </div>
+  </section>
   <section class="vista" id="v-checklists">
     <div class="cab"><h2>Checklists de ocorrência</h2><div class="filete"></div><p>Marque durante o atendimento. As marcações ficam salvas neste aparelho.</p></div>
     <div class="grade" id="cklista"></div>
@@ -154,6 +180,7 @@
 
 <script src="vendor/minisearch.js"></script>
 <script src="conteudo.js"></script>
+<script src="icones.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

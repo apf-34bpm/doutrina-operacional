@@ -33,6 +33,32 @@ worker.onmessage = (e) => {
   else if (m.tipo === 'erro') { $('#estado').textContent = 'Erro ao carregar o acervo'; console.error(m.msg); }
 };
 worker.postMessage({ tipo: 'iniciar', base: new URL('.', location.href).href });
+/* ===== Busca inteligente (IA no aparelho) ===== */
+const IA = { w: null, pronta: false, lim: null, pct: 0, etapa: '', erro: '', pedidos: new Map(), seq: 0, mb: 0 };
+function iaIniciar() {
+  if (IA.w) return;
+  IA.w = new Worker('ia-worker.js', { type: 'module' });
+  IA.w.onmessage = (e) => {
+    const m = e.data;
+    if (m.tipo === 'progresso') { IA.pct = m.pct; IA.etapa = m.etapa; iaCartao(); }
+    else if (m.tipo === 'pronta') { IA.pronta = true; IA.lim = m.lim; ls.set('ia', 1); iaCartao(); if (location.hash.startsWith('#/busca') && !ultimo?.ia) rota(); }
+    else if (m.tipo === 'res') { const p = IA.pedidos.get(m.id); if (p) { IA.pedidos.delete(m.id); p(m); } }
+    else if (m.tipo === 'erro') { if (m.id) { const p = IA.pedidos.get(m.id); if (p) { IA.pedidos.delete(m.id); p(null); } } else { IA.erro = m.msg; IA.w.terminate(); IA.w = null; iaCartao(); } console.error('IA', m.msg); }
+  };
+  IA.w.postMessage({ tipo: 'iniciar', base: new URL('.', location.href).href });
+}
+const iaPedir = (msg) => new Promise(r => { const id = ++IA.seq; IA.pedidos.set(id, r); IA.w.postMessage({ ...msg, id }); setTimeout(() => { if (IA.pedidos.has(id)) { IA.pedidos.delete(id); r(null); } }, 20000); });
+function iaCartao() {
+  const el = $('#ia-cartao'); if (!el) return;
+  if (IA.pronta) { el.innerHTML = `<div class="ia-ok">🧠 <b>Busca inteligente ativa</b> · a IA entende o sentido da pergunta, mesmo com palavras diferentes das usadas na norma. Funciona sem internet.</div>`; return; }
+  if (IA.w) { el.innerHTML = `<div class="ia-card"><b>🧠 Preparando a busca inteligente…</b><div class="ia-barra"><i style="width:${Math.round(IA.pct)}%"></i></div><span class="pag">${esc(IA.etapa)} · ${Math.round(IA.pct)}%</span></div>`; return; }
+  el.innerHTML = `<div class="ia-card"><div><b>🧠 Busca inteligente (IA)</b><br>Entende o que você quis perguntar, mesmo com gírias ou palavras diferentes das que estão na norma (ex.: “baculejo em menor”, “o cara tá surtado”). A IA roda no próprio celular: download único de cerca de ${IA.mb || 45} MB (prefira Wi-Fi) e depois funciona offline.${IA.erro ? `<br><span style="color:var(--vermelho)">Não foi possível ativar: ${esc(IA.erro)}. Tente novamente.</span>` : ''}</div>
+    <button class="btn-g m ia-bt" id="ia-ativar">Ativar busca inteligente</button></div>`;
+  $('#ia-ativar').onclick = () => { IA.erro = ''; iaIniciar(); iaCartao(); };
+}
+fetch('ia/ia.json').then(r => r.json()).then(m => { IA.mb = Math.round(m.bytes / 1e6); iaCartao(); }).catch(() => {});
+if (ls.get('ia', 0)) iaIniciar();
+
 const buscarW = (args) => new Promise(r => { const id = ++seq; pedidos.set(id, r); worker.postMessage({ ...args, tipo: 'buscar', id }); });
 
 function estado() {
@@ -72,11 +98,11 @@ function linkPdf(k, p, q) { const d = porK[k]; if (!d || !d.pdf) return ''; retu
 function params() { const h = location.hash.slice(2); const [v, qs] = h.split('?'); return { v: v || '', p: new URLSearchParams(qs || '') }; }
 function rota() {
   const { v, p } = params();
-  const mapa = { '': 'inicio', busca: 'busca', preturno: 'preturno', checklists: 'checklists', temas: 'temas', favoritos: 'favoritos', acervo: 'acervo', pdf: 'pdf', admin: 'admin' };
+  const mapa = { '': 'inicio', busca: 'busca', preturno: 'preturno', folder: 'folder', checklists: 'checklists', temas: 'temas', favoritos: 'favoritos', acervo: 'acervo', pdf: 'pdf', admin: 'admin' };
   const id = mapa[v] || 'inicio';
   $$('.vista').forEach(s => s.classList.toggle('ativa', s.id === 'v-' + id));
   $$('#nav a').forEach(a => a.classList.toggle('ativo', a.dataset.v === id));
-  ({ inicio, busca: () => telaBusca(p), preturno: () => telaPreturno(p), checklists: telaChecklists, temas: telaTemas, favoritos: telaFavoritos, acervo: telaAcervo, pdf: () => telaPdf(p), admin: telaAdmin })[id]();
+  ({ inicio, busca: () => telaBusca(p), preturno: () => telaPreturno(p), folder: () => telaFolder(p), checklists: telaChecklists, temas: telaTemas, favoritos: telaFavoritos, acervo: telaAcervo, pdf: () => telaPdf(p), admin: telaAdmin })[id]();
   if (id !== 'busca') scrollTo(0, 0);
 }
 addEventListener('hashchange', rota);
@@ -117,7 +143,12 @@ let registrarPendente = true, ultimo = null;
 function expansao(q) {
   const n = ' ' + normTxt(q).replace(/[^a-z0-9 ]/g, ' ') + ' ';
   const ex = [];
-  for (const [k, v] of Object.entries(C.sinonimos)) if (n.includes(' ' + normTxt(k) + ' ')) ex.push(v);
+  const pal = n.split(' ').filter(w => w.length > 3);
+  for (const [k, v] of Object.entries(C.sinonimos)) {
+    const nk = normTxt(k);
+    // aceita variações da palavra (surto, surtado, surtando…)
+    if (n.includes(' ' + nk + ' ') || (!nk.includes(' ') && nk.length >= 5 && pal.some(w => w.slice(0, 4) === nk.slice(0, 4) && (w.startsWith(nk.slice(0, nk.length - 1)) || nk.startsWith(w.slice(0, w.length - 2)) || w.slice(0, 5) === nk.slice(0, 5))))) ex.push(v);
+  }
   return ex;
 }
 function faqMatch(q) {
@@ -153,7 +184,9 @@ function destacar(txt, termos) {
 }
 function pontuaFrase(f, termos) { const n = normTxt(f); return termos.filter(t => n.includes(t.slice(0, Math.max(4, t.length - 2)))).length + (f.length > 70 && f.length < 300 ? 0.3 : 0); }
 
+let buscaVez = 0;
 async function telaBusca(p) {
+  const vez = ++buscaVez;
   const q = p.get('q') || '', tipo = p.get('tipo') || '', tema = p.get('tema') || '';
   $$('[data-busca] input').forEach(i => i.value = q);
   $('#filtros').innerHTML = `<button class="filtro ${!tipo ? 'on' : ''}" data-tipo="">Todos</button>` +
@@ -166,7 +199,14 @@ async function telaBusca(p) {
   if (!pronto.normas) { R.innerHTML = `<div class="carregando"><div class="spin"></div>Carregando o acervo pela primeira vez… isso leva alguns segundos.</div>`; return; }
   const t0 = C.temas.find(t => t.id === tema);
   const ex = expansao(q).concat(t0 ? [t0.palavras] : []);
-  const r = await buscarW({ q, expandir: ex, tipoDoc: tipo });
+  let sem = null, intTema = null;
+  if (IA.pronta) {
+    const it = await iaPedir({ tipo: 'intencao', q }); if (it && it.tema) intTema = C.temas.find(t => t.id === it.tema) || null;
+    const s = await iaPedir({ tipo: 'buscar', q, k: 200 }); if (s) sem = s.top;
+    if (intTema && !t0) ex.push(intTema.palavras);
+  }
+  const r = await buscarW({ q, expandir: ex, tipoDoc: tipo, sem, lim: sem ? IA.lim : null, pref: intTema ? intTema.ref.map(x => x.k) : [] });
+  if (vez !== buscaVez) return;
   const faq = !tipo ? faqMatch(q) : null;
   const termos = r.termos;
   let res = r.res;
@@ -174,14 +214,20 @@ async function telaBusca(p) {
   // Mais recentes primeiro: entre os trechos que tratam do assunto, ordena pelo ano do documento
   const anoDe = x => (DOCS[x.d] && DOCS[x.d].a) || 0;
   const recentes = (a, b) => anoDe(b) - anoDe(a) || b.score - a.score;
-  const forte = res.filter(x => x.cob >= (termos.length >= 3 ? 0.5 : 0.99)).sort(recentes);
+  const forte = (sem ? res.filter(x => x.rel).slice(0, 25) : res.filter(x => x.cob >= (termos.length >= 3 ? 0.5 : 0.99))).sort(recentes);
   res = [...forte, ...res.filter(x => !forte.includes(x))];
-  const achou = !!faq || forte.length > 0;
+  if (intTema) { // trechos das normas do tema entendido vêm primeiro
+    const ks = new Set(intTema.ref.map(x => x.k)); const doTema = res.filter(x => DOCS[x.d] && ks.has(DOCS[x.d].k));
+    forte.splice(0, forte.length, ...doTema.slice(0, 12).sort(recentes), ...forte.filter(x => !doTema.includes(x)));
+    res = [...forte, ...res.filter(x => !forte.includes(x))];
+  }
+  const achou = !!faq || forte.length > 0 || !!intTema;
   if (registrarPendente) { registrar(q, achou, res[0]); registrarPendente = false; }
-  ultimo = { q, termos, res };
+  ultimo = { q, termos, res, ia: !!sem };
   let html = '';
-  if (faq) html += cartaoFaq(faq);
-  else if (forte.length) html += cartaoResposta(q, termos, forte);
+  if (intTema && !(faq && faqTema(faq) === intTema.id)) { const c = await cartaoIntencao(q, intTema); if (vez !== buscaVez) return; html += c; if (faq) html += cartaoFaq(faq); }
+  else if (faq) html += cartaoFaq(faq);
+  else if (forte.length) { const fr = sem ? await iaFrases(q, forte) : forte; if (vez !== buscaVez) return; html += cartaoResposta(q, termos, fr, !!sem); }
   else html += `<div class="resposta"><h3>Resultado</h3><div class="pergunta">Não foi localizada norma no acervo que trate deste assunto.</div>
      <p class="ref">A pergunta foi registrada em "Perguntas sem resposta" para orientar a inclusão de novas normas. Tente outras palavras ou um termo da norma.</p></div>`;
   // trechos encontrados (máx. 2 por documento)
@@ -191,9 +237,31 @@ async function telaBusca(p) {
   else if (!achou && res.length) html += `<details class="card" style="margin-top:12px"><summary>Ver trechos com correspondência parcial (${Math.min(res.length, 10)})</summary>${res.slice(0, 10).map(x => cartaoTrecho(x, termos, q)).join('')}</details>`;
   if (!pronto.estudo) html += `<p class="ref" style="margin-top:12px">Os materiais de estudo ainda estão carregando; refaça a busca em instantes para incluí-los.</p>`;
   R.innerHTML = html;
-  ligarAcoes(R);
+  ligarAcoes(R); iaCartao();
 }
 
+function faqTema(f) { const k = f.ref && f.ref[0] && f.ref[0].k; const t = C.temas.find(t => t.ref.some(r => r.k === k)); return t && t.id; }
+// Resposta "de conversa": a IA entendeu o assunto e mostra os pontos principais da norma, em linguagem direta
+async function cartaoIntencao(q, t) {
+  const itens = [];
+  t.secoes.forEach(sec => sec.i.forEach(it => {
+    const txt = typeof it === 'string' ? it : (it.r ? it.r + ': ' : '') + it.t + (it.s ? ' ' + it.s.join('; ') : '');
+    itens.push({ sec: sec.t, txt: semMd(txt), html: typeof it === 'string' ? md(it) : (it.r ? `<b>${esc(it.r)}:</b> ` : '') + md(it.t) + (it.s ? '<ul class="sub">' + it.s.map(x => `<li>${md(x)}</li>`).join('') + '</ul>' : '') });
+  }));
+  const r = await iaPedir({ tipo: 'frases', q, frases: itens.map(x => x.txt.slice(0, 400)) });
+  const ord = itens.map((x, i) => ({ ...x, s: r ? r.scores[i] : 0, i })).sort((a, b) => b.s - a.s).slice(0, 4).sort((a, b) => a.i - b.i);
+  const refs = t.ref.map(x => { const d = porK[x.k]; if (!d) return ''; const pg = String(x.p).split(/[-,\s]/)[0]; const l = linkPdf(d.k, +pg || 1, q); return `${selo(d)} ${l ? `<a href="${l}">` : ''}${esc(d.n)}${x.p ? ' – p. ' + esc(String(x.p)) : ''}${l ? '</a>' : ''}`; }).filter(Boolean).join('<br>');
+  const zap = textoZap(q, ord.map(x => x.txt), t.ref.map(x => porK[x.k] ? refTxt({ k: x.k, p: x.p }) : '').filter(Boolean));
+  const ck = C.checklists.find(c => c.id === 'ck-' + t.id || (c.ref && t.ref.some(r => r.k === c.ref)));
+  return `<div class="resposta conversa"><h3>Resposta <span class="selo-ia">🧠 IA</span></h3>
+    <div class="entendi">Entendi. Sua dúvida é sobre <b>${esc(t.titulo)}</b>. Veja o que a norma determina:</div>
+    <ul class="pontos">${ord.map(x => `<li>${x.html}</li>`).join('')}</ul>
+    <div class="fonte">📄 <b>Fonte:</b> ${esc(t.norma)}<br>${refs}</div>
+    <div class="acoes" style="margin-top:10px"><button class="zap" data-zap="${esc(zap)}">Copiar resposta (WhatsApp)</button>
+      <a class="btn" href="#/preturno?tema=${t.id}">📋 Instrução completa</a>${ck ? `<a class="btn" href="#/checklists">✅ Checklist</a>` : ''}<a class="btn" href="#/folder?tema=${t.id}">🖼️ Folder</a>
+      <button data-fav='${esc(JSON.stringify({ q, txt: ord.map(x => x.txt).join(' '), refs: t.ref }))}'>☆ Favoritar</button></div>
+    <p class="ref" style="margin:8px 0 0">Não era isso? Reescreva a pergunta com outras palavras ou veja os trechos abaixo.</p></div>`;
+}
 function cartaoFaq(f) {
   const refs = f.ref.map(r => `<a href="${linkPdf(r.k, r.p) || '#/acervo'}">${esc(refTxt(r))}</a>`).join('<br>');
   const zap = textoZap(f.p, [semMd(f.r)], f.ref.map(refTxt));
@@ -202,12 +270,25 @@ function cartaoFaq(f) {
     <div class="acoes" style="margin-top:10px"><button class="zap" data-zap="${esc(zap)}">Copiar resposta (WhatsApp)</button>
     <button data-fav='${esc(JSON.stringify({ q: f.p, txt: semMd(f.r), refs: f.ref }))}'>☆ Favoritar</button></div></div>`;
 }
-function cartaoResposta(q, termos, forte) {
+// Com a IA ativa: escolhe as frases cujo SENTIDO mais responde à pergunta
+async function iaFrases(q, forte) {
+  const porSentido = forte.slice().sort((a, b) => (b.sem || 0) - (a.sem || 0));
+  const base = porSentido.filter(x => DOCS[x.d] && DOCS[x.d].o).slice(0, 4);
+  const usar = base.length ? base : porSentido.slice(0, 3);
+  let cand = []; usar.forEach((x, ri) => frases(x.t).forEach(f => cand.push({ f, x, ri, l: pontuaFrase(f, normTxt(q).split(/[^a-z0-9]+/).filter(w => w.length > 3)) })));
+  // limita as frases avaliadas pela IA (desempenho no celular): mantém as de maior aderência por palavras e as primeiras de cada trecho
+  cand = cand.sort((a, b) => b.l - a.l || a.ri - b.ri).slice(0, 18);
+  const r = cand.length ? await iaPedir({ tipo: 'frases', q, frases: cand.map(c => c.f.slice(0, 400)) }) : null;
+  if (r) cand.forEach((c, i) => c.ia = r.scores[i]);
+  return Object.assign(usar, { cand });
+}
+function cartaoResposta(q, termos, forte, ia = false) {
   // frases mais aderentes dos melhores trechos (prioriza normas oficiais)
   const base = forte.filter(x => DOCS[x.d] && DOCS[x.d].o).slice(0, 4);
-  const usar = base.length ? base : forte.slice(0, 3);
+  const usar = forte.cand ? forte : base.length ? base : forte.slice(0, 3);
   let cand = [];
-  usar.forEach((x, ri) => frases(x.t).forEach(f => cand.push({ f, s: pontuaFrase(f, termos) - ri * 0.25, x })));
+  if (forte.cand) cand = forte.cand.map(c => ({ f: c.f, x: c.x, s: (c.ia || 0) * 12 + pontuaFrase(c.f, termos) * 0.6 - c.ri * 0.15 + (c.f.length < 50 ? -1 : 0) }));
+  else usar.forEach((x, ri) => frases(x.t).forEach(f => cand.push({ f, s: pontuaFrase(f, termos) - ri * 0.25, x })));
   cand.sort((a, b) => b.s - a.s);
   const escolhidas = []; const vistos = new Set();
   for (const c of cand) { const key = c.f.slice(0, 60); if (vistos.has(key)) continue; vistos.add(key); escolhidas.push(c); if (escolhidas.length >= 3) break; }
@@ -216,7 +297,7 @@ function cartaoResposta(q, termos, forte) {
   const refHtml = refs.map(x => { const d = DOCS[x.d]; const l = linkPdf(d.k, x.p, q); return `${selo(d)} ${l ? `<a href="${l}">` : ''}${esc(d.n)}${d.pg !== false ? ' – p. ' + x.p : ''}${l ? '</a>' : ''}`; }).join('<br>');
   const chave = escolhidas[0].f.length > 200 ? escolhidas[0].f.slice(0, 197) + '…' : escolhidas[0].f;
   const zap = textoZap(q, escolhidas.map(c => c.f), refs.map(x => refTxt({ k: DOCS[x.d].k, p: x.p })));
-  return `<div class="resposta"><h3>O que dizem as normas</h3><div class="pergunta">${esc(q)}</div>
+  return `<div class="resposta"><h3>O que dizem as normas${ia ? ' <span class="selo-ia">🧠 IA</span>' : ''}</h3><div class="pergunta">${esc(q)}</div>
     <ul>${escolhidas.map(c => `<li>${destacar(c.f, termos)}</li>`).join('')}</ul>
     <div class="trecho-chave">“${esc(chave)}”</div>
     <div class="fonte">📄 <b>Fonte:</b><br>${refHtml}</div>
@@ -452,6 +533,104 @@ async function exportar(tipo) {
     pdf.save(nome + '.pdf');
   }
   toast(canvases.length > 1 ? `${canvases.length} folhas geradas` : 'Arquivo pronto');
+}
+
+/* ---------------- Folder (linguagem simples, com pictogramas) ---------------- */
+const pic = (n, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${(window.PICTOS || {})[n] || PICTOS.documento}</svg>`;
+const FOLDER_BRANCO = { titulo: 'TÍTULO DO TEMA', heroi: 'alerta', intro: 'Escreva aqui, em uma ou duas frases simples, do que trata o folder.',
+  cards: [{ ic: 'balanca', t: 'O que diz a lei', d: 'Explique em poucas palavras.' }, { ic: 'olho', t: 'Como reconhecer', d: 'Exemplos simples da situação.' }, { ic: 'telefone', t: 'Ligue 190', d: 'Quando e como pedir ajuda.' },
+    { ic: 'policial', t: 'O que a PM faz', d: 'O procedimento, passo a passo.' }, { ic: 'coracao', t: 'Apoio à vítima', d: 'Onde buscar atendimento.' }, { ic: 'documento', t: 'Registro', d: 'O que precisa ser registrado.' }],
+  nao: ['O que não se deve fazer'], dest: 'Mensagem final em destaque.', norma: 'Informe a norma de referência' };
+let fd = null;
+function folderDeTema(t) {
+  const f = (C.folders || {})[t.id]; const tit = t.titulo.replace(/\s*–.*$/, '');
+  return JSON.parse(JSON.stringify({ titulo: f && f.titulo || tit, heroi: 'documento', nao: [], ...f, norma: (f && f.norma) || t.norma }));
+}
+function telaFolder(p) {
+  const sel = $('#fd-tema');
+  if (!sel.options.length) {
+    sel.innerHTML = C.temas.map(t => `<option value="${t.id}">${t.icone || ''} ${esc(t.titulo)}</option>`).join('') + '<option value="_branco">✏️ Modelo em branco (escrever do zero)</option>';
+    $('#fd-evento').value = ls.get('fd-evento', ''); $('#fd-sub').value = ls.get('fd-sub', ''); $('#fd-cor').value = ls.get('fd-cor', 'vermelho');
+    const montar = () => { fd = sel.value === '_branco' ? JSON.parse(JSON.stringify(FOLDER_BRANCO)) : folderDeTema(C.temas.find(t => t.id === sel.value)); desenharFolder(); };
+    sel.onchange = montar; $('#fd-gerar').onclick = montar;
+    $('#fd-mais').onclick = () => { lerFolder(); if (fd.cards.length >= 9) { toast('Máximo de 9 quadros'); return; } fd.cards.push({ ic: 'check', t: 'Novo quadro', d: 'Escreva aqui.' }); desenharFolder(); };
+    ['fd-evento', 'fd-sub', 'fd-cor'].forEach(id => $('#' + id).addEventListener('input', () => { ls.set(id, $('#' + id).value); lerFolder(); desenharFolder(); }));
+    $('#fd-pdf').onclick = () => exportarFolder('pdf'); $('#fd-png').onclick = () => exportarFolder('png');
+    addEventListener('resize', escalaFolder);
+    document.addEventListener('click', (e) => { if (!e.target.closest('.fd-paleta') && !e.target.closest('[data-pic]')) $('#fd-paleta').hidden = true; });
+  }
+  const tid = p.get('tema');
+  if (tid && C.temas.some(t => t.id === tid)) { sel.value = tid; fd = folderDeTema(C.temas.find(t => t.id === tid)); desenharFolder(); }
+  else if (!fd) { sel.value = C.temas[0].id; fd = folderDeTema(C.temas[0]); desenharFolder(); }
+  escalaFolder();
+}
+// guarda o que foi editado na folha antes de redesenhar
+function lerFolder() {
+  const F = $('#fd-folha .fd'); if (!F || !fd) return;
+  const tx = el => el ? el.innerText.trim() : '';
+  fd.titulo = tx($('h1', F)); fd.intro = tx($('.fd-intro p', F)); fd.dest = tx($('.fd-dest p', F)); fd.norma = tx($('.fd-fonte', F)).replace(/^Fonte:\s*/, '');
+  fd.cards = $$('.fd-card', F).map(c => ({ ic: c.dataset.ic, t: tx($('h2', c)), d: tx($('p', c)) })).filter(c => c.t || c.d);
+  fd.nao = $$('.fd-nao li span', F).map(tx).filter(Boolean);
+}
+function desenharFolder() {
+  const ev = $('#fd-evento').value.trim(), sub = $('#fd-sub').value.trim(); const n = fd.cards.length;
+  const cols = n <= 4 ? 2 : 3;
+  $('#fd-folha').innerHTML = `<div class="fd" data-cor="${esc($('#fd-cor').value)}" style="--cols:${cols}">
+    <header class="fd-banner"><img src="img/escudo.png" alt="">
+      <div class="fd-bc"><div class="fd-inst">Polícia Militar de Minas Gerais · 34º BPM</div>
+        <div class="fd-ev">${esc(ev || 'POLÍCIA MILITAR')}</div><div class="fd-evsub">${esc(sub || '34º Batalhão de Polícia Militar')}</div></div>
+      <img src="img/escudo.png" alt=""></header>
+    <div class="fd-faixa"><h1 contenteditable="true">${esc(fd.titulo)}</h1></div>
+    <div class="fd-corpo">
+      <div class="fd-intro"><span class="fd-heroi" data-pic="heroi" title="Trocar imagem">${pic(fd.heroi)}</span><p contenteditable="true">${esc(fd.intro || '')}</p></div>
+      <div class="fd-cards">${fd.cards.map((c, i) => `<section class="fd-card" data-ic="${esc(c.ic)}">
+        <span class="fd-num">${i + 1}</span><span class="fd-pic" data-pic="${i}" title="Trocar imagem">${pic(c.ic)}</span>
+        <h2 contenteditable="true">${esc(c.t)}</h2><p contenteditable="true">${esc(c.d)}</p></section>`).join('')}</div>
+      ${fd.nao && fd.nao.length ? `<div class="fd-nao"><span class="fd-naoic">${pic('proibido')}</span><div><b>NÃO FAÇA</b><ul>${fd.nao.map(x => `<li>${pic('x', 'fd-x')}<span contenteditable="true">${esc(x)}</span></li>`).join('')}</ul></div></div>` : ''}
+      <div class="fd-dest"><span class="fd-sir">${pic('sirene')}</span><p contenteditable="true">${esc(fd.dest || '')}</p></div>
+    </div>
+    <footer class="fd-rod"><span class="fd-fonte" contenteditable="true">Fonte: ${esc(fd.norma || '')}</span><span class="fd-190">EMERGÊNCIA <b>190</b></span></footer>
+  </div>`;
+  $$('#fd-folha [contenteditable]').forEach(el => el.addEventListener('input', () => { clearTimeout(ajustarFolder.t); ajustarFolder.t = setTimeout(ajustarFolder, 250); }));
+  $$('#fd-folha .fd-card').forEach(c => c.addEventListener('focusout', () => setTimeout(() => { if (!c.contains(document.activeElement) && !c.innerText.replace(/^\d+/, '').trim()) { lerFolder(); desenharFolder(); } }, 50)));
+  $$('#fd-folha .fd-nao li span').forEach(el => el.addEventListener('blur', () => { if (!el.textContent.trim()) { lerFolder(); desenharFolder(); } }));
+  $$('#fd-folha [data-pic]').forEach(el => el.onclick = (e) => abrirPaleta(el, e));
+  $$('#fd-folha img').forEach(i => i.onload = ajustarFolder);
+  ajustarFolder(); escalaFolder(); document.fonts.ready.then(ajustarFolder);
+}
+function abrirPaleta(el, e) {
+  const P = $('#fd-paleta');
+  P.innerHTML = `<b>Escolha a imagem</b><div>${Object.keys(PICTOS).map(k => `<button type="button" data-k="${k}" title="${k}">${pic(k)}</button>`).join('')}</div>`;
+  const r = el.getBoundingClientRect(); P.style.left = Math.max(8, Math.min(innerWidth - 330, r.left)) + 'px'; P.style.top = Math.min(innerHeight - 300, r.bottom + 6) + 'px'; P.hidden = false;
+  $$('button', P).forEach(b => b.onclick = () => {
+    lerFolder(); const alvo = el.dataset.pic; if (alvo === 'heroi') fd.heroi = b.dataset.k; else fd.cards[+alvo].ic = b.dataset.k;
+    P.hidden = true; desenharFolder();
+  });
+  e.stopPropagation();
+}
+function ajustarFolder() {
+  const f = $('#fd-folha .fd'); if (!f) return; const corpo = $('.fd-corpo', f);
+  // começa com letra grande (fácil leitura) e reduz só o necessário para caber na folha
+  const sobra = () => { const d = $('.fd-dest', f); return corpo.scrollHeight <= corpo.clientHeight + 1 && d.offsetTop - ($('.fd-nao', f) || $('.fd-cards', f)).offsetTop - ($('.fd-nao', f) || $('.fd-cards', f)).offsetHeight >= 12; };
+  let fs = 22; f.style.setProperty('--fs', fs + 'px');
+  while (!sobra() && fs > 10) { fs -= 0.5; f.style.setProperty('--fs', fs + 'px'); }
+  $('#fd-aviso').textContent = corpo.scrollHeight > corpo.clientHeight + 1 ? '⚠️ O texto não cabe em uma folha: encurte as frases ou apague um quadro.' : '';
+}
+function escalaFolder() {
+  const palco = $('#fd-palco'); if (!palco || !palco.offsetWidth) return;
+  const s = Math.min(1, (palco.clientWidth - 28) / 794); const e = $('#fd-escala');
+  e.style.transform = `scale(${s})`; e.style.height = (1123 * s) + 'px'; e.style.width = '794px';
+}
+async function exportarFolder(tipo) {
+  const f = $('#fd-folha .fd'); if (!f) return; toast('Gerando arquivo…');
+  await carregarLibs(); await document.fonts.ready;
+  const e = $('#fd-escala'); const tr = e.style.transform; e.style.transform = 'none';
+  const c = await html2canvas(f, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+  e.style.transform = tr;
+  const nome = 'Folder - ' + (($('#fd-evento').value.trim() ? $('#fd-evento').value.trim() + ' - ' : '') + $('#fd-folha h1').textContent).replace(/[^\p{L}\p{N} _-]/gu, '').slice(0, 70);
+  if (tipo === 'png') { const a = document.createElement('a'); a.download = nome + '.png'; a.href = c.toDataURL('image/png'); a.click(); }
+  else { const { jsPDF } = window.jspdf; const pdf = new jsPDF({ unit: 'mm', format: 'a4' }); pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297); pdf.save(nome + '.pdf'); }
+  toast('Arquivo pronto');
 }
 
 /* ---------------- Acervo ---------------- */
