@@ -347,7 +347,7 @@ function telaPreturno(p) {
   else if (!folha) { sel.value = C.temas[0].id; montarTema(C.temas[0]); }
   ajustarEscala();
 }
-function montarTema(t) { folha = { titulo: t.titulo, secoes: JSON.parse(JSON.stringify(t.secoes)), refs: t.ref }; desenhar(); }
+function montarTema(t) { folha = { titulo: t.titulo, norma: t.norma, secoes: JSON.parse(JSON.stringify(t.secoes)), refs: t.ref }; desenhar(); }
 async function montarLivre(tema) {
   if (!pronto.normas) { toast('Aguarde o carregamento das normas'); return; }
   $('#pt-folha').innerHTML = '<div style="padding:40px" class="carregando"><div class="spin"></div>Montando a instrução a partir do acervo…</div>';
@@ -370,27 +370,65 @@ async function montarLivre(tema) {
   }
   folha = { titulo: tema, secoes, refs, auto: true }; desenhar();
 }
+function itemHtml(it, si, ii) {
+  if (typeof it === 'string') return `<li><span class="tx" contenteditable="true" data-ed="s${si}i${ii}t">${md(it)}</span></li>`;
+  const sub = it.s && it.s.length ? `<ul class="sub">${it.s.map((x, k) => `<li contenteditable="true" data-ed="s${si}i${ii}u${k}">${md(x)}</li>`).join('')}</ul>` : '';
+  return `<li><span class="rot" contenteditable="true" data-ed="s${si}i${ii}r">${esc(it.r)}:</span> <span class="tx" contenteditable="true" data-ed="s${si}i${ii}t">${md(it.t || '')}</span>${sub}</li>`;
+}
+function paginaA4(n, f, data, refs) {
+  const pg = document.createElement('div'); pg.className = 'a4';
+  const topo = n === 1
+    ? `<div class="a4-topo"><img src="img/escudo.png" alt=""><div class="inst"><b>POLÍCIA MILITAR DE MINAS GERAIS</b><span>34º BATALHÃO DE POLÍCIA MILITAR</span></div><div class="etq"><em>INSTRUÇÃO PRÉ-TURNO</em></div></div>
+       <div class="a4-tit"><h1 contenteditable="true" data-ed="titulo">${esc(f.titulo)}</h1><div class="sub">${f.norma ? esc(f.norma) : f.auto ? 'Montada automaticamente a partir do acervo – revisada pelo instrutor.' : ''}</div></div>
+       <div class="a4-meta"><div><small>Data</small>${esc(data)}</div><div><small>Turno</small>${esc($('#pt-turno').value)}</div><div><small>Instrutor</small>${esc(($('#pt-posto').value + ' ' + $('#pt-instrutor').value).trim() || '—')}</div></div>`
+    : `<div class="a4-topo mini"><img src="img/escudo.png" alt=""><div class="inst"><b>INSTRUÇÃO PRÉ-TURNO</b><span>${esc(semMd(f.titulo))}</span></div><div class="etq"><em>34º BPM</em></div></div>`;
+  pg.innerHTML = topo + `<div class="a4-corpo"></div><div class="a4-rod"><b>Referência normativa:</b> ${esc(refs)}<div class="lema"><span>Material de uso interno – 34º BPM</span><span class="folha">Folha ${n}</span></div></div>`;
+  return pg;
+}
 function desenhar() {
   const f = folha; const data = $('#pt-data').value ? $('#pt-data').value.split('-').reverse().join('/') : '';
   const refs = f.refs.map(r => refTxt(r)).join(' · ');
-  $('#pt-folha').innerHTML = `
-   <div class="a4-topo"><img src="img/escudo.png" alt="" crossorigin="anonymous"><div class="inst"><b>POLÍCIA MILITAR DE MINAS GERAIS</b><span>34º BATALHÃO DE POLÍCIA MILITAR</span></div>
-     <div class="etq"><em>INSTRUÇÃO PRÉ-TURNO</em></div></div>
-   <div class="a4-tit"><h1 contenteditable="true" data-ed="titulo">${esc(f.titulo)}</h1>${f.auto ? '<div class="sub">Montada automaticamente a partir do acervo – revisada pelo instrutor.</div>' : ''}</div>
-   <div class="a4-meta"><div><small>Data</small>${esc(data)}</div><div><small>Turno</small>${esc($('#pt-turno').value)}</div><div><small>Instrutor</small>${esc(($('#pt-posto').value + ' ' + $('#pt-instrutor').value).trim() || '—')}</div></div>
-   <div class="a4-corpo">${f.secoes.map((s, si) => `<div class="a4-sec ${/aten[cç]/i.test(s.t) ? 'alerta' : ''}"><h2><span class="num">${si + 1}</span><span class="txt" contenteditable="true" data-ed="s${si}">${esc(s.t)}</span></h2>
-     <ul>${s.i.map((it, ii) => `<li contenteditable="true" data-ed="s${si}i${ii}">${md(it)}</li>`).join('')}</ul></div>`).join('')}</div>
-   <div class="a4-rod"><b>Referência normativa:</b> ${esc(refs)}<div class="lema"><span>Material de uso interno – 34º BPM</span><span>DOUTRINA OPERACIONAL</span></div></div>`;
-  $$('[data-ed]', $('#pt-folha')).forEach(el => el.addEventListener('blur', () => {
-    const k = el.dataset.ed, html = el.innerHTML.replace(/<b>(.*?)<\/b>/g, '**$1**').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ');
-    if (k === 'titulo') folha.titulo = html; else { const m = k.match(/s(\d+)(?:i(\d+))?/); if (m[2] === undefined) folha.secoes[+m[1]].t = html; else folha.secoes[+m[1]].i[+m[2]] = html; }
+  const W = $('#pt-folha'); W.innerHTML = '';
+  let n = 1, pg = paginaA4(n, f, data, refs); W.append(pg); let corpo = $('.a4-corpo', pg);
+  const cheio = () => corpo.scrollHeight > corpo.clientHeight + 2;
+  const novaSec = (si, cont) => { const d = document.createElement('div'); const s = f.secoes[si];
+    d.className = 'a4-sec' + (/aten[cç]/i.test(s.t) ? ' alerta' : '');
+    d.innerHTML = `<h2><span class="num">${si + 1}</span><span class="txt" ${cont ? '' : `contenteditable="true" data-ed="s${si}"`}>${esc(s.t)}${cont ? ' (continuação)' : ''}</span></h2><ul></ul>`; return d; };
+  f.secoes.forEach((s, si) => {
+    let sec = novaSec(si, false); corpo.append(sec);
+    const ul = () => $('ul', sec);
+    s.i.forEach((it, ii) => {
+      ul().insertAdjacentHTML('beforeend', itemHtml(it, si, ii));
+      if (cheio()) {
+        const li = ul().lastElementChild;
+        if (ul().children.length === 1 && corpo.children.length === 1) return; // não cabe nem sozinho: aceita
+        li.remove(); if (!ul().children.length) sec.remove();
+        n++; pg = paginaA4(n, f, data, refs); W.append(pg); corpo = $('.a4-corpo', pg);
+        sec = novaSec(si, ul().children.length > 0 && sec.isConnected); corpo.append(sec); ul().append(li);
+      }
+    });
+  });
+  $$('.a4 .folha', W).forEach((e, k) => e.textContent = `Folha ${k + 1}/${n}`);
+  $('#pt-folhas').textContent = n > 1 ? `Esta instrução ocupa ${n} folhas A4.` : '';
+  $$('[data-ed]', W).forEach(el => el.addEventListener('blur', () => {
+    const k = el.dataset.ed;
+    const html = el.innerHTML.replace(/<b>(.*?)<\/b>/g, '**$1**').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').trim();
+    if (k === 'titulo') folha.titulo = html;
+    else { const m = k.match(/^s(\d+)(?:i(\d+)([rtu])(\d+)?)?$/); if (!m) return; const s = folha.secoes[+m[1]];
+      if (m[2] === undefined) s.t = html;
+      else { let it = s.i[+m[2]];
+        if (typeof it === 'string') s.i[+m[2]] = html;
+        else if (m[3] === 'r') it.r = html.replace(/:\s*$/, '');
+        else if (m[3] === 't') it.t = html;
+        else it.s[+m[4]] = html; } }
+    clearTimeout(desenhar.t); desenhar.t = setTimeout(() => { if (!document.activeElement || !document.activeElement.closest('#pt-folha')) desenhar(); }, 300);
   }));
   ajustarEscala();
 }
 function ajustarEscala() {
   const palco = $('.palco'); if (!palco || !palco.offsetWidth) return;
   const s = Math.min(1, (palco.clientWidth - 28) / 794); const e = $('#pt-escala');
-  e.style.transform = `scale(${s})`; e.style.height = (($('#pt-folha').offsetHeight || 1123) * s) + 'px';
+  e.style.transform = `scale(${s})`; e.style.height = (($('#pt-folha').offsetHeight || 1123) * s) + 'px'; e.style.width = '794px';
 }
 let libsCarregadas = null;
 function carregarLibs() {
@@ -402,26 +440,18 @@ async function exportar(tipo) {
   if (!folha) return; toast('Gerando arquivo…');
   await carregarLibs(); await document.fonts.ready;
   const e = $('#pt-escala'); const tr = e.style.transform; e.style.transform = 'none';
-  const canvas = await html2canvas($('#pt-folha'), { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+  const paginas = $$('#pt-folha .a4'); const canvases = [];
+  for (const p of paginas) canvases.push(await html2canvas(p, { scale: 2, useCORS: true, backgroundColor: '#ffffff' }));
   e.style.transform = tr;
   const nome = 'Instrucao Pre-Turno - ' + semMd(folha.titulo).replace(/[^\p{L}\p{N} _-]/gu, '').slice(0, 60);
   if (tipo === 'png') {
-    const a = document.createElement('a'); a.download = nome + '.png'; a.href = canvas.toDataURL('image/png'); a.click();
+    canvases.forEach((c, k) => setTimeout(() => { const a = document.createElement('a'); a.download = nome + (canvases.length > 1 ? ` - folha ${k + 1}` : '') + '.png'; a.href = c.toDataURL('image/png'); a.click(); }, k * 400));
   } else {
     const { jsPDF } = window.jspdf; const pdf = new jsPDF({ unit: 'mm', format: 'a4' });
-    const h = canvas.height * 210 / canvas.width;
-    if (h <= 297.5) pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, h);
-    else { // mais de uma página
-      const pxPag = canvas.width * 297 / 210; let y = 0;
-      while (y < canvas.height) {
-        const c = document.createElement('canvas'); c.width = canvas.width; c.height = Math.min(pxPag, canvas.height - y);
-        c.getContext('2d').drawImage(canvas, 0, y, c.width, c.height, 0, 0, c.width, c.height);
-        if (y > 0) pdf.addPage(); pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, c.height * 210 / c.width); y += pxPag;
-      }
-    }
+    canvases.forEach((c, k) => { if (k) pdf.addPage(); pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297); });
     pdf.save(nome + '.pdf');
   }
-  toast('Arquivo pronto');
+  toast(canvases.length > 1 ? `${canvases.length} folhas geradas` : 'Arquivo pronto');
 }
 
 /* ---------------- Acervo ---------------- */

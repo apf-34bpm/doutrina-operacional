@@ -148,7 +148,7 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px 80px}
 .escala{transform-origin:top left}
 
 /* Folha A4 da instrução */
-.a4{width:794px;min-height:1123px;background:#fff;position:relative;font-family:var(--texto);color:#1d1d24;box-shadow:0 6px 24px rgba(0,0,0,.25);display:flex;flex-direction:column}
+.a4{width:794px;height:1123px;overflow:hidden;background:#fff;position:relative;font-family:var(--texto);color:#1d1d24;box-shadow:0 6px 24px rgba(0,0,0,.25);display:flex;flex-direction:column}
 .a4-topo{background:linear-gradient(180deg,var(--marinho),var(--marinho-esc));color:#fff;display:flex;align-items:center;gap:18px;padding:22px 34px 18px;border-bottom:5px solid var(--dourado);position:relative}
 .a4-topo img{width:86px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.4))}
 .a4-topo .inst b{display:block;font-family:var(--titulo);font-size:25px;letter-spacing:1px;line-height:1.1}
@@ -162,7 +162,7 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px 80px}
 .a4-meta div{flex:1;padding:7px 12px;font-size:12.5px;border-right:1px solid var(--linha);background:var(--creme)}
 .a4-meta div:last-child{border-right:0}
 .a4-meta small{display:block;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--dourado);font-weight:700}
-.a4-corpo{padding:8px 34px 10px;flex:1}
+.a4-corpo{padding:8px 34px 10px;flex:1;overflow:hidden;min-height:0}
 .a4-sec{margin:14px 0;break-inside:avoid}
 .a4-sec h2{display:flex;align-items:center;gap:10px;font-family:var(--titulo);font-size:21px;color:#fff;margin:0 0 8px;letter-spacing:.5px;text-transform:uppercase}
 .a4-sec h2 .num{background:var(--vermelho);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:18px;flex:none}
@@ -197,3 +197,15 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px 80px}
 @media print{.topo,.rodape,.form,.no-print{display:none!important}.palco{background:none;padding:0}.a4{box-shadow:none}}
 @media(max-width:860px){.barra-busca{position:static}.filtros select{max-width:100%}.topo{position:static}}
 @media(max-width:480px){.b-ir{font-size:0!important;padding:10px 14px!important}.b-ir:after{content:"🔍";font-size:18px}.busca input{font-size:16px}.hero{padding:26px 14px 20px}.chips .chip:nth-child(n+6){display:none}}
+
+#pt-folha .a4+.a4{margin-top:24px}
+.a4-topo.mini{padding:12px 34px 10px}
+.a4-topo.mini img{width:46px}
+.a4-topo.mini .inst b{font-size:20px}
+.a4-topo.mini .inst span{font-size:13px;letter-spacing:.8px;text-transform:uppercase;max-width:540px;line-height:1.2}
+.a4-topo.mini .etq em{font-size:17px;padding:4px 10px}
+.a4-sec li .rot{font-weight:700;color:var(--marinho);text-decoration:underline;text-decoration-color:var(--dourado);text-decoration-thickness:2px;text-underline-offset:3px}
+.a4-sec ul.sub{margin:3px 0 2px;padding-left:4px}
+.a4-sec ul.sub li{font-size:13.6px;padding:1px 0 1px 20px}
+.a4-sec ul.sub li:before{width:7px;height:7px;border-radius:50%;transform:none;background:none;border:1.6px solid var(--vermelho);top:8px;left:4px}
+.a4-tit .sub{font-family:var(--titulo);font-size:17px;color:var(--vermelho);letter-spacing:.5px;font-weight:700}
