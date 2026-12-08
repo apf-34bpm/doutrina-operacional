@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DOUTRINA OPERACIONAL - 34º BPM</title>
+<meta name="description" content="Consulta doutrinária institucional do 34º BPM: pesquisa nas normas com referência do documento e da página.">
+<meta name="theme-color" content="#1B1D5C">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topo">
+  <div class="topo-in">
+    <a class="marca" href="#/">
+      <img src="img/escudo.png" alt="Escudo do 34º BPM">
+      <span><b>DOUTRINA OPERACIONAL</b><small>34º Batalhão de Polícia Militar</small></span>
+    </a>
+    <span class="estado" id="estado"></span>
+    <nav class="nav" id="nav">
+      <a href="#/" data-v="inicio">Início</a>
+      <a href="#/busca" data-v="busca">Pesquisar</a>
+      <a href="#/preturno" data-v="preturno">Pré-Turno</a>
+      <a href="#/checklists" data-v="checklists">Checklists</a>
+      <a href="#/temas" data-v="temas">Mais consultados</a>
+      <a href="#/favoritos" data-v="favoritos">Favoritos</a>
+      <a href="#/acervo" data-v="acervo">Acervo</a>
+      <a href="#/admin" data-v="admin">Administração</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- INÍCIO -->
+  <section class="vista" id="v-inicio">
+    <div class="hero">
+      <img src="img/escudo.png" alt="">
+      <h1>DOUTRINA OPERACIONAL</h1>
+      <p>Pesquise nas normas da PMMG e veja a resposta com o documento e a página de onde ela foi tirada.</p>
+      <form class="busca" data-busca>
+        <label class="sr" for="q0">Sua dúvida</label>
+        <input id="q0" name="q" placeholder="Ex.: posso entrar em casa sem mandado?" autocomplete="off" enterkeyhint="search">
+        <button type="button" class="b-mic" data-mic title="Pesquisar por voz" aria-label="Pesquisar por voz">🎤</button>
+        <button class="b-ir">Pesquisar</button>
+      </form>
+      <div class="chips" id="faqchips"></div>
+    </div>
+    <div class="atalhos">
+      <a class="atalho" href="#/preturno"><b>Gerar Instrução Pré-Turno</b><span>Folha A4 pronta para imprimir ou enviar no WhatsApp.</span></a>
+      <a class="atalho" href="#/checklists"><b>Checklists de ocorrência</b><span>Passo a passo para marcar durante o atendimento.</span></a>
+      <a class="atalho" href="#/temas"><b>Temas mais consultados</b><span>O que a tropa mais pesquisa e onde faltam normas.</span></a>
+      <a class="atalho" href="#/acervo"><b>Acervo e vigência</b><span>Todas as normas, com selo de vigência.</span></a>
+    </div>
+  </section>
+
+  <!-- BUSCA -->
+  <section class="vista" id="v-busca">
+    <div class="barra-busca">
+      <form class="busca" data-busca>
+        <label class="sr" for="q1">Sua dúvida</label>
+        <input id="q1" name="q" placeholder="Digite sua dúvida" autocomplete="off" enterkeyhint="search">
+        <button type="button" class="b-mic" data-mic title="Pesquisar por voz" aria-label="Pesquisar por voz">🎤</button>
+        <button class="b-ir">Pesquisar</button>
+      </form>
+      <div class="filtros" id="filtros"></div>
+    </div>
+    <div id="resultados"></div>
+  </section>
+
+  <!-- PRÉ-TURNO -->
+  <section class="vista" id="v-preturno">
+    <div class="cab"><h2>Instrução Pré-Turno</h2><div class="filete"></div>
+      <p>Escolha um tema pronto ou digite outro. Clique em qualquer texto da folha para editar antes de exportar.</p></div>
+    <div class="pt">
+      <div class="card form no-print">
+        <label for="pt-tema">Tema pronto</label>
+        <select id="pt-tema"></select>
+        <label for="pt-livre">…ou digite outro tema</label>
+        <input id="pt-livre" placeholder="Ex.: abordagem a motocicleta">
+        <button class="btn-g m" id="pt-gerar">Montar instrução</button>
+        <div class="linha">
+          <div><label for="pt-data">Data</label><input id="pt-data" type="date"></div>
+          <div><label for="pt-turno">Turno</label><select id="pt-turno"><option>Diurno</option><option>Noturno</option><option>1º Turno</option><option>2º Turno</option><option>3º Turno</option></select></div>
+        </div>
+        <label for="pt-instrutor">Instrutor</label>
+        <input id="pt-instrutor" placeholder="Nome do instrutor">
+        <label for="pt-posto">Posto / Graduação</label>
+        <input id="pt-posto" placeholder="Ex.: 2º Ten PM">
+        <button class="btn-g v" id="pt-pdf">Exportar PDF (A4)</button>
+        <button class="btn-g c" id="pt-png">Exportar imagem PNG (WhatsApp)</button>
+        <p class="dica">O conteúdo sai somente do acervo. Temas digitados são montados automaticamente com trechos das normas: revise antes de usar.</p>
+      </div>
+      <div class="palco"><div class="escala" id="pt-escala"><div class="a4 editavel" id="pt-folha"></div></div></div>
+    </div>
+  </section>
+
+  <!-- CHECKLISTS -->
+  <section class="vista" id="v-checklists">
+    <div class="cab"><h2>Checklists de ocorrência</h2><div class="filete"></div><p>Marque durante o atendimento. As marcações ficam salvas neste aparelho.</p></div>
+    <div class="grade" id="cklista"></div>
+  </section>
+
+  <!-- TEMAS MAIS CONSULTADOS -->
+  <section class="vista" id="v-temas">
+    <div class="cab"><h2>Temas mais consultados</h2><div class="filete"></div><p>Pesquisas registradas de forma anônima, sem identificar quem pesquisou.</p></div>
+    <div class="periodo" id="periodo"></div>
+    <div class="grade">
+      <div class="card rank"><h3>Ranking de temas</h3><ol id="rank"></ol></div>
+      <div class="card grafico"><h3>Consultas por dia</h3><div id="grafico"></div></div>
+      <div class="card"><h3>Perguntas sem resposta no acervo</h3><p class="ref">Indicam normas que podem estar faltando.</p><ul id="semresp"></ul></div>
+    </div>
+  </section>
+
+  <!-- FAVORITOS -->
+  <section class="vista" id="v-favoritos">
+    <div class="cab"><h2>Favoritos</h2><div class="filete"></div><p>Respostas salvas neste aparelho.</p></div>
+    <div id="favlista"></div>
+  </section>
+
+  <!-- ACERVO -->
+  <section class="vista" id="v-acervo">
+    <div class="cab"><h2>Acervo e vigência</h2><div class="filete"></div><p id="acervo-resumo"></p></div>
+    <input class="busca-acervo" id="acervo-filtro" placeholder="Filtrar por nome, número ou assunto">
+    <div class="filtros" id="acervo-tipos" style="margin-bottom:10px"></div>
+    <div class="lista-doc" id="acervo-lista"></div>
+    <div class="card" style="margin-top:16px"><h3>Documentos desconsiderados</h3><p class="ref">Desatualizados ou duplicados. Não entram nas respostas.</p><ul id="excluidos"></ul></div>
+  </section>
+
+  <!-- VISUALIZADOR -->
+  <section class="vista" id="v-pdf">
+    <div class="visor">
+      <div class="ctl"><a class="btn" href="javascript:history.back()">← Voltar</a>
+        <b id="pdf-nome" style="color:var(--marinho);flex:1"></b>
+        <button id="pdf-ant">◀</button><span id="pdf-pag"></span><button id="pdf-prox">▶</button>
+        <a id="pdf-abrir" target="_blank" rel="noopener">Abrir PDF completo</a></div>
+      <div id="pdf-trecho" class="trecho-chave" hidden></div>
+      <canvas id="pdf-canvas"></canvas>
+    </div>
+  </section>
+
+  <!-- ADMIN -->
+  <section class="vista" id="v-admin">
+    <div class="cab"><h2>Administração do acervo</h2><div class="filete"></div>
+      <p>Proteção por código simples, só para organizar o uso. Não é uma senha de segurança: o site é público.</p></div>
+    <div id="admin"></div>
+  </section>
+</main>
+
+<footer class="rodape"><b>DOUTRINA OPERACIONAL - 34º BPM</b> · Material de uso interno · As respostas vêm apenas das normas do acervo e sempre trazem a referência.</footer>
+<div class="toast" id="toast"></div>
+
+<script src="vendor/minisearch.js"></script>
+<script src="conteudo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
