@@ -6,6 +6,58 @@ window.CONTEUDO = {
 
 /* ---------- Temas prontos de Instrução Pré-Turno ---------- */
 temas: [
+ { id:'surto', titulo:'Abordagem policial a pessoa em surto de saúde mental', norma:'POP nº 1.03.052/2025 – EMPM', ref:[{k:'d199',p:'1-6'},{k:'d054',p:'34'},{k:'d055',p:'43, 73, 115-116'}], icone:'🧠',
+   palavras:'surto saúde mental psiquiátrico transtorno mental samu bombeiros alucinação delírio agitação tueller contenção',
+   secoes:[
+    {t:'Do objetivo e da competência', i:[
+      I('Finalidade','Garantir o acionamento correto dos serviços de saúde e orientar a intervenção policial quando ela for necessária para proteger a vida e a integridade dos envolvidos.'),
+      I('Quem atende','O atendimento compete **prioritariamente ao SAMU 192** e, na sua ausência, ao **Corpo de Bombeiros** (Nota Técnica nº 15/2025 – SES/MG).'),
+      I('Quando a PM atua','Nas situações de **risco iminente** à vida ou à integridade física, ou para preservar a ordem pública, com avaliação de riscos e uso diferenciado da força.'),
+      I('Abrangência','Inclui os sinais de surto causados por álcool ou outras drogas, mesmo que a equipe não identifique a causa.')]},
+    {t:'Dos sinais e sintomas de surto', i:[
+      I('Como identificar','Sinais que podem indicar surto de saúde mental:',[
+        '**agitação psicomotora:** movimentos rápidos e descoordenados, inquietação constante;',
+        '**alucinações** (visuais, auditivas, olfativas ou táteis);',
+        '**comportamento violento:** automutilação, agressividade, destruição de objetos;',
+        '**delírio:** crenças falsas, como estar sendo perseguido ou ter poderes especiais;',
+        '**desorientação** de tempo, espaço ou identidade e **discurso desorganizado**;',
+        '**falta de percepção:** a pessoa não reconhece que está em surto.'])]},
+    {t:'Do COPOM/SOU/SOF', i:[
+      I('Triagem','Colher localização, condições físicas, comportamento e existência de riscos à pessoa ou a terceiros.'),
+      I('Sem risco iminente','Repassar ao serviço de saúde e registrar os acionamentos:',[
+        'transferir a chamada direto ao SAMU 192, para regulação médica;',
+        'se não for possível, orientar o solicitante a acionar o SAMU;',
+        'sem cobertura do SAMU, fazer o mesmo com o Corpo de Bombeiros.']),
+      I('Empenho de viatura','Quando houver risco iminente (com acionamento simultâneo da saúde) ou quando os profissionais de saúde pedirem apoio.')]},
+    {t:'Da atuação da equipe policial-militar', i:[
+      I('Sem risco iminente','**Isolar e garantir a segurança do local**, manter distância adequada e pedir ao COPOM o acionamento do serviço de saúde.'),
+      I('Com risco iminente','Adotar as medidas necessárias conforme a doutrina operacional da PMMG.'),
+      I('Verbalização primeiro','A intervenção se baseia na avaliação de risco: priorizar a verbalização e usar a força somente se necessário.'),
+      I('Contenção física','Apenas quando **indispensável**, pelo tempo necessário e com as técnicas previstas, atentando para o risco de lesões e de agravamento do estado de saúde.'),
+      I('Incidente crítico','Se a ocorrência evoluir, comunicar COPOM/SOU/SOF e CPU para avaliar o acionamento do **BOPE**, seguindo os protocolos de primeiro interventor.')]},
+    {t:'Da segurança na aproximação (MTP 01 e MTP 02)', i:[
+      I('Regra de Tueller','Diante de arma branca, manter no mínimo **21 pés (6,4 metros)** de distância, de preferência abrigado.'),
+      I('Arma branca','Iniciar com a arma na posição 2, 3 ou 4, conforme o risco; um policial determina que a pessoa solte a arma.'),
+      I('Surto por uso de drogas','Recomendações do MTP 02:',[
+        'a percepção de tempo e espaço pode estar alterada, com alucinações;',
+        'colher o histórico de surtos com familiares ou conhecidos;',
+        'avaliar o grau de consciência e o potencial de agressividade;',
+        'repetir as perguntas: a atenção da pessoa fica dispersa;',
+        'técnicas de imobilização podem não funcionar (efeito anestésico da droga) e provocar reação agressiva.'])]},
+    {t:'Da demora, recusa ou incapacidade da saúde', i:[
+      I('Reiterar','Repetir as tentativas de acionamento, sem prejuízo das medidas policiais diante de risco iminente.'),
+      I('Registrar no histórico','Detalhar:',[
+        'acionamentos feitos, horários e profissionais contatados;',
+        'respostas recebidas, tempo de espera e justificativas para o não atendimento;',
+        'circunstâncias que exigiram intervenção policial ou agravaram a situação.']),
+      I('Comunicar','Informar o superior hierárquico imediato, que avaliará providências, inclusive oficiar o Ministério Público.')]},
+    {t:'Do registro e encerramento', i:[
+      I('REDS','Registrar circunstâncias, riscos identificados, órgãos acionados, orientações recebidas, medidas adotadas e desfecho.'),
+      I('Surto percebido no curso da ocorrência','Registrar os fatos observados, o momento da percepção e as informações que a equipe tinha no início.'),
+      I('Encerramento','Considerar a cessação dos riscos, as providências dos órgãos responsáveis e os encaminhamentos necessários.')]},
+    {t:'Atenção', i:[
+      I('Pontos críticos','Reavaliar riscos quando o surto surgir durante outra intervenção; decidir intervir antes da chegada da saúde se o isolamento não bastar; manter a coordenação entre equipe, COPOM e regulação médica.')]}
+   ]},
  { id:'vd1', titulo:'Violência doméstica – Primeira Resposta', norma:'POP nº 1.03.058/2026 – EMPM', ref:[{k:'d010',p:'1-8'},{k:'d004'}], icone:'🛡️',
    palavras:'violência doméstica maria da penha mulher agressão primeira resposta fonar medida protetiva',
    secoes:[
@@ -355,6 +407,16 @@ temas: [
 
 /* ---------- Checklists de ocorrência ---------- */
 checklists: [
+ { id:'ck-surto', titulo:'Pessoa em surto de saúde mental', ref:[{k:'d199',p:'2-5'}], itens:[
+  'Avaliei o risco iminente à vida ou à integridade',
+  'Isolei o local e mantive distância segura (arma branca: 6,4 m)',
+  'COPOM acionou SAMU 192 (ou Bombeiros, sem SAMU)',
+  'Priorizei a verbalização',
+  'Contenção física só se indispensável e pelo tempo necessário',
+  'Incidente crítico: comuniquei COPOM e CPU (avaliar BOPE)',
+  'Registrei acionamentos, horários, profissionais e tempo de espera',
+  'Demora ou recusa da saúde: comuniquei o superior imediato',
+  'REDS com riscos, órgãos acionados, medidas e desfecho']},
  { id:'ck-vd', titulo:'Violência doméstica – Primeira Resposta', ref:[{k:'d010',p:'3-7'}], itens:[
   'Abordei vítima e autor separadamente e com segurança',
   'Prestei/verifiquei socorro à vítima',
@@ -424,6 +486,8 @@ checklists: [
 
 /* ---------- Perguntas frequentes (respostas com base no acervo) ---------- */
 faq: [
+ { p:'Quem deve atender pessoa em surto de saúde mental?', chaves:'surto saúde mental psiquiátrico samu atender quem atende',
+   r:'O atendimento cabe **prioritariamente ao SAMU 192** e, na ausência dele, ao Corpo de Bombeiros. A PM é empenhada quando há **risco iminente** à vida ou à integridade física, sempre com acionamento simultâneo da saúde, ou quando os profissionais de saúde pedem apoio. Sem risco iminente, a equipe isola o local, mantém distância e pede ao COPOM o acionamento do serviço de saúde.', ref:[{k:'d199',p:'1-3'}]},
  { p:'Cabe TCO em violência doméstica contra a mulher?', chaves:'tco violência doméstica mulher termo circunstanciado',
    r:'Não. O POP de Primeira Resposta é expresso: **não cabe TCO** nos casos de violência doméstica e familiar contra a mulher. Quando for o caso, faz-se a prisão em flagrante e a condução à Delegacia. Descumprir medida protetiva (art. 24-A da Lei 11.340/06) também gera prisão em flagrante, com a natureza G 02.024.', ref:[{k:'d010',p:'4'}]},
  { p:'Posso entrar numa casa sem mandado?', chaves:'entrar casa domicílio sem mandado ingresso busca domiciliar',
@@ -457,7 +521,7 @@ sinonimos: {
  'gringo':'migrante estrangeiro', 'estrangeiro':'migrante', 'refugiado':'migrante refugiado',
  'algema':'algemas uso da força', 'spark':'dispositivo elétrico incapacitante impo', 'taser':'dispositivo elétrico incapacitante impo', 'gás':'agente químico impo espargidor',
  'cop':'câmera operacional portátil', 'bodycam':'câmera operacional portátil', 'câmera corporal':'câmera operacional portátil',
- 'aph':'atendimento pré-hospitalar', 'torniquete':'atendimento pré-hospitalar tático',
+ 'aph':'atendimento pré-hospitalar', 'surto':'surto saúde mental', 'psiquiátrico':'saúde mental surto', 'samu':'serviço de saúde 192 samu', 'louco':'saúde mental surto', 'torniquete':'atendimento pré-hospitalar tático',
  'perseguição':'acompanhamento tático veículo fuga', 'blitz':'blitz policial operação', 'acidente':'sinistro de trânsito',
  'menor':'criança adolescente', 'de menor':'criança adolescente', 'ct':'conselho tutelar',
  'pm':'policial militar', 'flagrante':'prisão em flagrante', 'condução':'conduzido escolta', 'iml':'instituto médico legal',
