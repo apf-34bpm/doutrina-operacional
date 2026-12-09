@@ -258,3 +258,9 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px 80px}
 .fd-paleta svg{width:26px;height:26px}
 .conversa .entendi{font-size:1.02rem;color:var(--marinho);margin:4px 0 6px}
 .conversa ul.pontos{margin:6px 0 4px;padding-left:20px}.conversa ul.pontos li{margin:6px 0}
+/* Marca d'água: emblema do 34º BPM cobrindo a folha, atrás do conteúdo */
+.marca{position:absolute;left:50%;top:50%;width:92%;height:auto;transform:translate(-50%,-50%);opacity:.08;z-index:0;pointer-events:none;user-select:none}
+.a4>*:not(.marca),.fd>*:not(.marca){position:relative;z-index:1}
+.fd-intro{background:rgba(246,243,234,.82)}
+.fd-card{background:rgba(255,255,255,.8)}
+.fd-nao{background:rgba(255,245,245,.82)}
