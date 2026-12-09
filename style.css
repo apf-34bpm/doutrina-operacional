@@ -258,3 +258,9 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px 80px}
 .fd-paleta svg{width:26px;height:26px}
 .conversa .entendi{font-size:1.02rem;color:var(--marinho);margin:4px 0 6px}
 .conversa ul.pontos{margin:6px 0 4px;padding-left:20px}.conversa ul.pontos li{margin:6px 0}
+/* Ilustração do folder */
+.fd-intro{align-items:center}
+.fd-cena{flex:none;width:21em;cursor:pointer;line-height:0;border-radius:14px;box-shadow:0 0 0 3px var(--dourado)}
+.fd-cena svg{width:100%;height:auto;display:block}
+.fd-paleta .cenas{grid-template-columns:repeat(2,1fr)}
+.fd-paleta .cenas svg{width:100%;height:auto}

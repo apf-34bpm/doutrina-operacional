@@ -639,21 +639,21 @@ function folderGerado(g) {
     if (!t) { t = ['Importante', 'Lembre-se', 'Fique atento', 'Regra', 'Observe', 'Cuidado'].find(x => !tit.has(x)); ic = SECOES_G[c.sec][2]; }
     tit.add(t); usados.add(c); cards.push({ ic, t, d: corta(c.f, 125) });
   }
-  return { titulo: g.tema.toUpperCase(), heroi: (TITULOS_G.find(([re]) => re.test(normTxt(g.tema))) || [0, 0, 'documento'])[2],
+  return { titulo: g.tema.toUpperCase(), cena: cenaPorTexto(g.tema + ' ' + g.nomeDoc), heroi: (TITULOS_G.find(([re]) => re.test(normTxt(g.tema))) || [0, 0, 'documento'])[2],
     intro: corta(intro.f, 190), cards, nao: nao.map(c => corta(c.f, 95)),
     dest: 'Em caso de dúvida, consulte a norma completa: ' + g.norma + '.', norma: g.norma };
 }
 
 /* ---------------- Folder (linguagem simples, com pictogramas) ---------------- */
 const pic = (n, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${(window.PICTOS || {})[n] || PICTOS.documento}</svg>`;
-const FOLDER_BRANCO = { titulo: 'TÍTULO DO TEMA', heroi: 'alerta', intro: 'Escreva aqui, em uma ou duas frases simples, do que trata o folder.',
+const FOLDER_BRANCO = { titulo: 'TÍTULO DO TEMA', cena: 'generica', heroi: 'alerta', intro: 'Escreva aqui, em uma ou duas frases simples, do que trata o folder.',
   cards: [{ ic: 'balanca', t: 'O que diz a lei', d: 'Explique em poucas palavras.' }, { ic: 'olho', t: 'Como reconhecer', d: 'Exemplos simples da situação.' }, { ic: 'telefone', t: 'Ligue 190', d: 'Quando e como pedir ajuda.' },
     { ic: 'policial', t: 'O que a PM faz', d: 'O procedimento, passo a passo.' }, { ic: 'coracao', t: 'Apoio à vítima', d: 'Onde buscar atendimento.' }, { ic: 'documento', t: 'Registro', d: 'O que precisa ser registrado.' }],
   nao: ['O que não se deve fazer'], dest: 'Mensagem final em destaque.', norma: 'Informe a norma de referência' };
 let fd = null;
 function folderDeTema(t) {
   const f = (C.folders || {})[t.id]; const tit = t.titulo.replace(/\s*–.*$/, '');
-  return JSON.parse(JSON.stringify({ titulo: f && f.titulo || tit, heroi: 'documento', nao: [], ...f, norma: (f && f.norma) || t.norma }));
+  return JSON.parse(JSON.stringify({ titulo: f && f.titulo || tit, heroi: 'documento', nao: [], cena: CENAS[t.id] ? t.id : cenaPorTexto(t.titulo), ...f, norma: (f && f.norma) || t.norma }));
 }
 function telaFolder(p) {
   const sel = $('#fd-tema');
@@ -680,7 +680,7 @@ function telaFolder(p) {
     $('#fd-ia').onclick = gerarLivre; $('#fd-livre').addEventListener('keydown', e => { if (e.key === 'Enter') gerarLivre(); });
     $('#fd-pdf').onclick = () => exportarFolder('pdf'); $('#fd-png').onclick = () => exportarFolder('png');
     addEventListener('resize', escalaFolder);
-    document.addEventListener('click', (e) => { if (!e.target.closest('.fd-paleta') && !e.target.closest('[data-pic]')) $('#fd-paleta').hidden = true; });
+    document.addEventListener('click', (e) => { if (!e.target.closest('.fd-paleta') && !e.target.closest('[data-pic]') && !e.target.closest('[data-cena]')) $('#fd-paleta').hidden = true; });
   }
   const tid = p.get('tema'), livreF = p.get('livre');
   if (livreF) { $('#fd-livre').value = livreF; $('#fd-ia').click(); }
@@ -706,7 +706,7 @@ function desenharFolder() {
       <img src="img/escudo.png" alt=""></header>
     <div class="fd-faixa"><h1 contenteditable="true">${esc(fd.titulo)}</h1></div>
     <div class="fd-corpo">
-      <div class="fd-intro"><span class="fd-heroi" data-pic="heroi" title="Trocar imagem">${pic(fd.heroi)}</span><p contenteditable="true">${esc(fd.intro || '')}</p></div>
+      <div class="fd-intro"><span class="fd-cena" data-cena="1" title="Trocar ilustração">${(window.CENAS || {})[fd.cena] || CENAS.generica}</span><p contenteditable="true">${esc(fd.intro || '')}</p></div>
       <div class="fd-cards">${fd.cards.map((c, i) => `<section class="fd-card" data-ic="${esc(c.ic)}">
         <span class="fd-num">${i + 1}</span><span class="fd-pic" data-pic="${i}" title="Trocar imagem">${pic(c.ic)}</span>
         <h2 contenteditable="true">${esc(c.t)}</h2><p contenteditable="true">${esc(c.d)}</p></section>`).join('')}</div>
@@ -719,8 +719,16 @@ function desenharFolder() {
   $$('#fd-folha .fd-card').forEach(c => c.addEventListener('focusout', () => setTimeout(() => { if (!c.contains(document.activeElement) && !c.innerText.replace(/^\d+/, '').trim()) { lerFolder(); desenharFolder(); } }, 50)));
   $$('#fd-folha .fd-nao li span').forEach(el => el.addEventListener('blur', () => { if (!el.textContent.trim()) { lerFolder(); desenharFolder(); } }));
   $$('#fd-folha [data-pic]').forEach(el => el.onclick = (e) => abrirPaleta(el, e));
+  $$('#fd-folha [data-cena]').forEach(el => el.onclick = (e) => abrirPaletaCena(el, e));
   $$('#fd-folha img').forEach(i => i.onload = ajustarFolder);
   ajustarFolder(); escalaFolder(); document.fonts.ready.then(ajustarFolder);
+}
+function abrirPaletaCena(el, e) {
+  const P = $('#fd-paleta');
+  P.innerHTML = `<b>Escolha a ilustração</b><div class="cenas">${Object.keys(CENAS).map(k => `<button type="button" data-k="${k}" title="${k}">${CENAS[k]}</button>`).join('')}</div>`;
+  const r = el.getBoundingClientRect(); P.style.left = Math.max(8, Math.min(innerWidth - 330, r.left)) + 'px'; P.style.top = Math.min(innerHeight - 300, r.bottom + 6) + 'px'; P.hidden = false;
+  $$('button', P).forEach(b => b.onclick = () => { lerFolder(); fd.cena = b.dataset.k; P.hidden = true; desenharFolder(); });
+  e.stopPropagation();
 }
 function abrirPaleta(el, e) {
   const P = $('#fd-paleta');
