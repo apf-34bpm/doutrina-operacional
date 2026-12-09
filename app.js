@@ -581,8 +581,9 @@ const corta = (f, n) => {
   return c + '.';
 };
 async function gerarConteudo(tema, aviso = () => {}) {
-  if (!pronto.normas) throw new Error('Aguarde o carregamento das normas');
   aviso('Procurando a norma sobre o tema…');
+  for (let i = 0; i < 120 && !pronto.normas; i++) await new Promise(r => setTimeout(r, 250)); // primeiro acesso: espera o acervo carregar
+  if (!pronto.normas) throw new Error('Aguarde o carregamento das normas');
   const ex = expansao(tema); let sem = null;
   if (IA.pronta) { const s = await iaPedir({ tipo: 'buscar', q: tema, k: 200 }); if (s) sem = s.top; }
   const r = await buscarW({ q: tema, expandir: ex, soNormas: true, limite: 80, sem, lim: sem ? IA.lim : null });
@@ -607,7 +608,7 @@ async function gerarConteudo(tema, aviso = () => {}) {
   cand.forEach(c => { c.n = normTxt(c.f); c.s = pontuaFrase(c.f, termos) * 0.5 + c.bonus + (NORMATIVA.test(c.n) ? 1.2 : 0) + (/^[A-ZÁÉÍÓÚ][a-zà-ú]+(ar|er|ir)\b/.test(c.f) ? 0.9 : 0) - (META.test(c.n) ? 2.2 : 0); c.sec = SECOES_G.findIndex(([, re]) => re.test(c.n)); if (c.sec < 0) c.sec = 6; });
   if (IA.pronta) {
     aviso('A IA está selecionando as regras mais importantes…');
-    const pre = cand.slice().sort((a, b) => b.s - a.s).slice(0, 48);
+    const pre = cand.slice().sort((a, b) => b.s - a.s).slice(0, 24);
     const sc = await iaPedir({ tipo: 'frases', q: tema, frases: pre.map(c => c.f.slice(0, 400)) });
     if (sc) pre.forEach((c, i) => c.s += (sc.scores[i] - 0.8) * 40);
   }

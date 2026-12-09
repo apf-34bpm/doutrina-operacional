@@ -1,5 +1,5 @@
 /* Funcionamento offline – DOUTRINA OPERACIONAL - 34º BPM */
-const VERSAO='doutrina-c3d7d4b6e9';
+const VERSAO='doutrina-33f9093fd0';
 const ARQUIVOS=["./", "app.js", "conteudo.js", "data/catalogo.json", "data/estudo-1.json", "data/estudo-2.json", "data/normas-1.json", "data/normas-2.json", "fonts/barlow-condensed-latin-600-normal.woff2", "fonts/barlow-condensed-latin-700-normal.woff2", "fonts/inter-latin-400-normal.woff2", "fonts/inter-latin-600-normal.woff2", "fonts/inter-latin-700-normal.woff2", "ia-worker.js", "ia/ia.json", "ia/intencoes.json", "ia/tokenizer.json", "ia/tokenizer_config.json", "icones.js", "img/escudo.png", "img/icon-192.png", "img/icon-512.png", "img/pmmg.png", "index.html", "manifest.webmanifest", "search-worker.js", "style.css", "vendor/html2canvas.min.js", "vendor/jspdf.umd.min.js", "vendor/minisearch.js", "vendor/ort-wasm-simd-threaded.mjs", "vendor/ort.wasm.min.mjs", "vendor/pdf.min.mjs", "vendor/pdf.worker.min.mjs", "vendor/tokenizers.min.mjs"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSAO).then(c=>c.addAll(ARQUIVOS)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSAO&&k!=='doutrina-pdf'&&!k.startsWith('doutrina-ia')).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
