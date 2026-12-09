@@ -457,7 +457,7 @@ function paginaA4(n, f, data, refs) {
        <div class="a4-tit"><h1 contenteditable="true" data-ed="titulo">${esc(f.titulo)}</h1><div class="sub">${f.norma ? esc(f.norma) : f.auto ? 'Montada automaticamente a partir do acervo – revisada pelo instrutor.' : ''}</div></div>
        <div class="a4-meta"><div><small>Data</small>${esc(data)}</div><div><small>Turno</small>${esc($('#pt-turno').value)}</div><div><small>Instrutor</small>${esc(($('#pt-posto').value + ' ' + $('#pt-instrutor').value).trim() || '—')}</div></div>`
     : `<div class="a4-topo mini"><img src="img/escudo.png" alt=""><div class="inst"><b>INSTRUÇÃO PRÉ-TURNO</b><span>${esc(semMd(f.titulo))}</span></div><div class="etq"><em>34º BPM</em></div></div>`;
-  pg.innerHTML = `<img class="marca" src="img/marca.png" alt="" aria-hidden="true">` + topo + `<div class="a4-corpo"></div><div class="a4-rod"><b>Referência normativa:</b> ${esc(refs)}<div class="lema"><span>Material de uso interno – 34º BPM</span><span class="folha">Folha ${n}</span></div></div>`;
+  pg.innerHTML = topo + `<div class="a4-corpo"></div><div class="a4-rod"><b>Referência normativa:</b> ${esc(refs)}<div class="lema"><span>Material de uso interno – 34º BPM</span><span class="folha">Folha ${n}</span></div></div>`;
   return pg;
 }
 function desenhar() {
@@ -700,7 +700,6 @@ function desenharFolder() {
   const ev = $('#fd-evento').value.trim(), sub = $('#fd-sub').value.trim(); const n = fd.cards.length;
   const cols = n <= 4 ? 2 : 3;
   $('#fd-folha').innerHTML = `<div class="fd" data-cor="${esc($('#fd-cor').value)}" style="--cols:${cols}">
-    <img class="marca" src="img/marca.png" alt="" aria-hidden="true">
     <header class="fd-banner"><img src="img/pmmg.png" alt="PMMG">
       <div class="fd-bc"><div class="fd-inst">Polícia Militar de Minas Gerais · 34º BPM</div>
         <div class="fd-ev">${esc(ev || 'POLÍCIA MILITAR')}</div><div class="fd-evsub">${esc(sub || '34º Batalhão de Polícia Militar')}</div></div>
