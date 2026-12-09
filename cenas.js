@@ -6,57 +6,67 @@
     caqui: '#A08F63', caquiEsc: '#7E6F48', preto: '#1F1E20', preto2: '#2E2C2F', verm: '#B8202A', azul: '#2F6FB5', branco: '#FBFBF8'
   };
   const sombra = (x, y, rx = 26) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="5" fill="#000" opacity=".18"/>`;
-  const rosto = (pele, cabelo, cab = 'curto', olhar = 1) => `
-    <rect x="-5" y="-124" width="10" height="9" fill="${pele}"/>
-    <ellipse cx="0" cy="-136" rx="11.5" ry="13.5" fill="${pele}"/>
-    <ellipse cx="-11.5" cy="-135" rx="2.4" ry="3.6" fill="${pele}"/><ellipse cx="11.5" cy="-135" rx="2.4" ry="3.6" fill="${pele}"/>
-    <path d="M-11 -131 q11 14 22 0 q-1 9 -11 11 q-10 -2 -11 -11 z" fill="#000" opacity=".08"/>
-    <circle cx="${-4 + olhar}" cy="-137" r="1.5" fill="#222"/><circle cx="${4 + olhar}" cy="-137" r="1.5" fill="#222"/>
-    <path d="M-7 -141 h5 M2 -141 h5" stroke="#3a2a20" stroke-width="1.4" stroke-linecap="round"/>
-    <path d="M${olhar} -135 l1.5 4 h-3" stroke="#000" stroke-opacity=".25" stroke-width="1.2" fill="none"/>
-    <path d="M-3.5 -127.5 q3.5 2 7 0" stroke="#7a3b2b" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-    ${cab === 'longo' ? `<path d="M-13 -138 q-3 -18 13 -18 q16 0 13 18 l2 24 q-6 4 -9 0 l-1 -20 q-5 -10 -10 -11 q-5 1 -10 11 l-1 20 q-3 4 -9 0 z" fill="${cabelo}"/>`
-      : cab === 'careca' ? '' : `<path d="M-12 -139 q-1 -14 12 -15 q13 1 12 15 q-3 -7 -12 -8 q-9 1 -12 8 z" fill="${cabelo}"/>`}`;
-  // policial militar (fardamento cáqui e preto), pés em (0,0)
+  // ===== personagens em estilo desenho animado (cabeça grande, contorno marcado) =====
+  const L = '#2B2220', LW = 2.2;
+  const olhos = (olhar = 0, feliz = true) => `
+    <ellipse cx="-10" cy="-126" rx="6.5" ry="7.5" fill="#fff" stroke="${L}" stroke-width="1.6"/><ellipse cx="10" cy="-126" rx="6.5" ry="7.5" fill="#fff" stroke="${L}" stroke-width="1.6"/>
+    <circle cx="${-10 + olhar * 2}" cy="-125" r="3.6" fill="#3B2A1E"/><circle cx="${10 + olhar * 2}" cy="-125" r="3.6" fill="#3B2A1E"/>
+    <circle cx="${-11 + olhar * 2}" cy="-127" r="1.3" fill="#fff"/><circle cx="${9 + olhar * 2}" cy="-127" r="1.3" fill="#fff"/>
+    <path d="M-16 -137 q6 -4 12 -1 M4 -138 q6 -3 12 1" stroke="${L}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <ellipse cx="0" cy="-116" rx="3.2" ry="2.4" fill="#000" opacity=".18"/>
+    ${feliz ? `<path d="M-9 -108 q9 9 18 0 q-9 4 -18 0 z" fill="#7A2E2A" stroke="${L}" stroke-width="1.6" stroke-linejoin="round"/>` : `<path d="M-7 -105 q7 -6 14 0" stroke="${L}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`}
+    <circle cx="-17" cy="-112" r="4" fill="#F08A7A" opacity=".45"/><circle cx="17" cy="-112" r="4" fill="#F08A7A" opacity=".45"/>`;
+  const cabeca = (pele, cabelo, cab, olhar, feliz) => `
+    <rect x="-6" y="-100" width="12" height="10" fill="${pele}" stroke="${L}" stroke-width="${LW}"/>
+    ${cab === 'longo' ? `<path d="M-27 -128 q-2 30 4 38 h14 v-30 z M27 -128 q2 30 -4 38 h-14 v-30 z" fill="${cabelo}" stroke="${L}" stroke-width="${LW}" stroke-linejoin="round"/>` : ''}
+    <circle cx="-25" cy="-120" r="6" fill="${pele}" stroke="${L}" stroke-width="${LW}"/><circle cx="25" cy="-120" r="6" fill="${pele}" stroke="${L}" stroke-width="${LW}"/>
+    <ellipse cx="0" cy="-122" rx="25" ry="27" fill="${pele}" stroke="${L}" stroke-width="${LW}"/>
+    ${olhos(olhar, feliz)}
+    ${cab === 'careca' ? '' : `<path d="M-25 -126 q-3 -26 25 -26 q28 0 25 26 q-6 -14 -20 -15 q-3 6 -12 6 q-10 0 -18 9 z" fill="${cabelo}" stroke="${L}" stroke-width="${LW}" stroke-linejoin="round"/>`}`;
+  const bracos = (cor, pele, o) => {
+    const b = (lado, alto) => { const sx = lado * 21, hx = alto ? lado * 38 : lado * 31, hy = alto ? -124 : -58, mx = alto ? lado * 30 : lado * 28, my = alto ? -102 : -74;
+      return `<path d="M${sx} -88 Q${mx} ${my} ${hx} ${hy + (alto ? 8 : -6)}" stroke="${L}" stroke-width="${12 + LW * 2}" fill="none" stroke-linecap="round"/><path d="M${sx} -88 Q${mx} ${my} ${hx} ${hy + (alto ? 8 : -6)}" stroke="${cor}" stroke-width="12" fill="none" stroke-linecap="round"/>
+        <circle cx="${hx}" cy="${hy}" r="7.5" fill="${pele}" stroke="${L}" stroke-width="${LW}"/>`; };
+    return b(-1, o.agitado) + b(1, o.agitado || o.pare);
+  };
+  // policial militar, pés em (0,0)
   const policial = (x, y, s = 1, o = {}) => {
-    const pele = o.pele || P.pele[0], cab = o.fem ? 'longo' : 'curto';
-    const braco = o.pare ? `<path d="M19 -110 l14 -22" stroke="${P.caqui}" stroke-width="10" stroke-linecap="round"/><path d="M33 -132 l4 -12" stroke="${pele}" stroke-width="8" stroke-linecap="round"/><rect x="31" y="-158" width="11" height="14" rx="4" fill="${pele}"/>`
-      : `<path d="M20 -112 l5 26" stroke="${P.caqui}" stroke-width="10" stroke-linecap="round"/><path d="M25 -86 l1 14" stroke="${pele}" stroke-width="8" stroke-linecap="round"/><circle cx="26" cy="-70" r="5" fill="${pele}"/>`;
-    return `<g transform="translate(${x} ${y}) scale(${s})">${sombra(0, 0)}
-    <path d="M-15 -8 h12 v8 h-15 z M3 -8 h12 l3 8 h-15 z" fill="#111"/>
-    <path d="M-15 -72 h13 l-1 64 h-11 z M2 -72 h13 l-1 64 h-11 z" fill="${P.preto2}"/>
-    <path d="M-2 -72 h4 l-1 30 h-2 z" fill="#000" opacity=".25"/>
-    <path d="M-20 -114 q20 -8 40 0 l-3 42 h-34 z" fill="${P.caqui}"/>
-    <path d="M-17 -112 q17 -6 34 0 l-2 36 h-30 z" fill="${P.preto}"/>
-    <rect x="-13" y="-100" width="9" height="10" rx="2" fill="#2E2D30"/><rect x="4" y="-100" width="9" height="10" rx="2" fill="#2E2D30"/>
-    <rect x="-11" y="-86" width="22" height="5" rx="1" fill="${P.caqui}"/><text x="0" y="-82" font-family="Arial" font-weight="700" font-size="4.6" fill="${P.preto}" text-anchor="middle">POLÍCIA MILITAR</text>
-    <path d="M-7 -106 l3 -2 l3 2 v4 l-3 2 l-3 -2 z" fill="${P.caqui}"/>
-    <rect x="-18" y="-76" width="36" height="6" rx="1.5" fill="#111"/><rect x="-2" y="-75.5" width="5" height="5" rx="1" fill="${P.caqui}"/>
-    <rect x="13" y="-75" width="8" height="17" rx="2" fill="#0d0d0e"/>
-    <rect x="-22" y="-112" width="6" height="12" rx="2" fill="#111"/><path d="M-19 -112 v-8" stroke="#111" stroke-width="1.6"/>
-    <path d="M-20 -112 l-6 26" stroke="${P.caqui}" stroke-width="10" stroke-linecap="round"/><path d="M-26 -86 l-1 14" stroke="${pele}" stroke-width="8" stroke-linecap="round"/><circle cx="-27" cy="-70" r="5" fill="${pele}"/>
-    ${braco}
-    ${rosto(pele, P.cabelo[o.cabelo || 0], cab)}
-    <g transform="translate(0 -5)"><path d="M-13 -143 q13 -14 26 0 z" fill="${P.preto}"/><rect x="-13.5" y="-146" width="27" height="5" rx="2" fill="${P.caqui}"/><path d="M-13 -142 q14 4 26 1 l-1 2.5 q-13 2 -24 -1 z" fill="#0b0b0c"/>
-    <path d="M-12 -150 q12 -12 24 0 v4 h-24 z" fill="${P.preto}"/><circle cx="0" cy="-148" r="2.6" fill="${P.caqui}"/></g></g>`;
+    const pele = o.pele || P.pele[0];
+    return `<g transform="translate(${x} ${y}) scale(${s})">${sombra(0, 2, 28)}
+    <path d="M-18 -14 h15 v14 h-19 q-3 0 -3 -4 z M3 -14 h15 l4 10 q0 4 -3 4 h-16 z" fill="#1A1718" stroke="${L}" stroke-width="${LW}" stroke-linejoin="round"/>
+    <path d="M-17 -52 h15 l-1 40 h-14 z M2 -52 h15 l0 40 h-14 z" fill="${P.caqui}" stroke="${L}" stroke-width="${LW}" stroke-linejoin="round"/>
+    <rect x="-13" y="-40" width="8" height="10" rx="2" fill="${P.caquiEsc}"/><rect x="5" y="-40" width="8" height="10" rx="2" fill="${P.caquiEsc}"/>
+    <path d="M-21 -90 q21 -8 42 0 l-2 40 h-38 z" fill="${P.caqui}" stroke="${L}" stroke-width="${LW}" stroke-linejoin="round"/>
+    ${bracos(P.caqui, pele, o)}
+    <path d="M-17 -88 q17 -6 34 0 l-1 34 h-32 z" fill="${P.preto}" stroke="${L}" stroke-width="${LW}" stroke-linejoin="round"/>
+    <rect x="2" y="-80" width="12" height="7" rx="1.5" fill="#FBFBF8"/><text x="8" y="-75" font-family="Arial" font-weight="800" font-size="4.6" fill="${P.preto}" text-anchor="middle">PM</text>
+    <path d="M-12 -80 l3 -2 l3 2 v4 l-3 2 l-3 -2 z" fill="${P.caqui}"/>
+    <rect x="-20" y="-56" width="40" height="7" rx="2" fill="#141213" stroke="${L}" stroke-width="1.4"/><rect x="-3" y="-55.5" width="6" height="6" rx="1" fill="${P.caqui}"/>
+    <rect x="15" y="-56" width="9" height="16" rx="2.5" fill="#141213" stroke="${L}" stroke-width="1.4"/>
+    ${cabeca(pele, P.cabelo[o.cabelo || 0], o.fem ? 'longo' : 'curto', o.olhar || 0, true)}
+    <g transform="translate(0 -8)">    <path d="M-25 -136 q2 -26 25 -26 q23 0 25 26 z" fill="${P.preto}" stroke="${L}" stroke-width="${LW}" stroke-linejoin="round"/>
+    <rect x="-26" y="-140" width="52" height="7" rx="3" fill="${P.caqui}" stroke="${L}" stroke-width="1.6"/>
+    <path d="M-24 -134 q24 8 44 -1 q4 0 6 4 q-28 10 -52 1 z" fill="#0E0D0E" stroke="${L}" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M-5 -152 l5 -4 l5 4 v6 l-5 3 l-5 -3 z" fill="${P.caqui}" stroke="${L}" stroke-width="1.2"/></g></g>`;
   };
   // cidadão, pés em (0,0)
   const pessoa = (x, y, s = 1, o = {}) => {
     const pele = o.pele || P.pele[1], roupa = o.roupa || P.azul, calca = o.calca || '#3C4A63';
-    const bracoE = o.agitado ? `<path d="M-18 -110 l-16 -20" stroke="${roupa}" stroke-width="10" stroke-linecap="round"/><path d="M-34 -130 l-6 -12" stroke="${pele}" stroke-width="7.5" stroke-linecap="round"/>` : `<path d="M-18 -110 l-6 26" stroke="${roupa}" stroke-width="10" stroke-linecap="round"/><path d="M-24 -84 l-1 13" stroke="${pele}" stroke-width="7.5" stroke-linecap="round"/><circle cx="-25" cy="-69" r="4.6" fill="${pele}"/>`;
-    const bracoD = o.agitado ? `<path d="M18 -110 l16 -20" stroke="${roupa}" stroke-width="10" stroke-linecap="round"/><path d="M34 -130 l6 -12" stroke="${pele}" stroke-width="7.5" stroke-linecap="round"/>` : `<path d="M18 -110 l6 26" stroke="${roupa}" stroke-width="10" stroke-linecap="round"/><path d="M24 -84 l1 13" stroke="${pele}" stroke-width="7.5" stroke-linecap="round"/><circle cx="25" cy="-69" r="4.6" fill="${pele}"/>`;
-    return `<g transform="translate(${x} ${y}) scale(${s})">${sombra(0, 0, 24)}
-    <path d="M-14 -7 h12 v7 h-15 z M2 -7 h12 l3 7 h-15 z" fill="${o.tenis || '#EDEDED'}"/><path d="M-17 0 h15 M2 0 h15" stroke="#999" stroke-width="1.5"/>
-    <path d="M-14 -70 h12 l-1 63 h-11 z M2 -70 h12 l-1 63 h-11 z" fill="${calca}"/>
-    <path d="M-18 -114 q18 -8 36 0 l-2 46 h-32 z" fill="${roupa}"/><path d="M-6 -116 q6 4 12 0" stroke="#000" stroke-opacity=".2" stroke-width="2" fill="none"/>
-    <path d="M10 -114 l-2 46 h6 l2 -44 z" fill="#000" opacity=".1"/>
-    ${o.mochila ? `<rect x="14" y="-110" width="14" height="30" rx="5" fill="#5A3A22"/><path d="M14 -108 l-6 4" stroke="#3b2414" stroke-width="3"/>` : ''}
-    ${bracoE}${bracoD}${rosto(pele, o.cabeloCor || P.cabelo[0], o.cabelo || 'curto', o.olhar ?? -1)}
-    ${o.maleta ? `<rect x="18" y="-72" width="22" height="16" rx="2" fill="#4A2E1A"/><path d="M24 -72 v-4 h10 v4" stroke="#4A2E1A" stroke-width="2.5" fill="none"/>` : ''}
-    ${o.mala ? `<rect x="22" y="-46" width="24" height="40" rx="4" fill="#7A5230"/><rect x="26" y="-42" width="16" height="3" fill="#5A3A22"/><path d="M28 -46 v-28 h12 v28" stroke="#444" stroke-width="2.5" fill="none"/>` : ''}
-    ${o.celular ? `<rect x="20" y="-82" width="8" height="14" rx="2" fill="#111"/><rect x="21.2" y="-80.5" width="5.6" height="10" fill="#7FB6E8"/>` : ''}</g>`;
+    return `<g transform="translate(${x} ${y}) scale(${s})">${sombra(0, 2, 26)}
+    <path d="M-18 -10 h15 v10 h-19 q-3 0 -3 -4 z M3 -10 h15 l4 6 q0 4 -3 4 h-16 z" fill="${o.tenis || '#F4F4F4'}" stroke="${L}" stroke-width="${LW}" stroke-linejoin="round"/>
+    <path d="M-17 -52 h15 l-1 42 h-14 z M2 -52 h15 l0 42 h-14 z" fill="${calca}" stroke="${L}" stroke-width="${LW}" stroke-linejoin="round"/>
+    ${o.mochila ? `<rect x="12" y="-90" width="18" height="34" rx="6" fill="#6B4426" stroke="${L}" stroke-width="${LW}"/>` : ''}
+    <path d="M-20 -90 q20 -8 40 0 l-2 40 h-36 z" fill="${roupa}" stroke="${L}" stroke-width="${LW}" stroke-linejoin="round"/>
+    <path d="M-7 -92 q7 6 14 0" stroke="${L}" stroke-width="1.6" fill="none"/>
+    ${o.mochila ? `<path d="M10 -88 l-6 32" stroke="#4A2E1A" stroke-width="4"/>` : ''}
+    ${bracos(roupa, pele, o)}
+    ${o.maleta ? `<rect x="22" y="-54" width="22" height="17" rx="3" fill="#4A2E1A" stroke="${L}" stroke-width="${LW}"/>` : ''}
+    ${o.mala ? `<path d="M31 -52 v-6" stroke="${L}" stroke-width="3"/><rect x="20" y="-46" width="26" height="40" rx="5" fill="#8A5A30" stroke="${L}" stroke-width="${LW}"/><circle cx="25" cy="-4" r="3" fill="#222"/><circle cx="41" cy="-4" r="3" fill="#222"/>` : ''}
+    ${o.celular ? `<rect x="25" y="-76" width="11" height="18" rx="2.5" fill="#1A1A1A" stroke="${L}" stroke-width="1.4"/><rect x="27" y="-73.5" width="7" height="12" fill="#7FB6E8"/>` : ''}
+    ${cabeca(pele, o.cabeloCor || P.cabelo[0], o.cabelo || 'curto', o.olhar ?? 0, !o.agitado)}
+    ${o.agitado ? `<path d="M-14 -108 q7 -5 14 0 q7 5 14 0" stroke="${L}" stroke-width="2" fill="none"/>` : ''}</g>`;
   };
-  const crianca = (x, y, s = 1, o = {}) => pessoa(x, y, s * 0.66, { roupa: '#E58A2E', calca: '#2F5D8C', cabeloCor: P.cabelo[1], ...o });
+  const crianca = (x, y, s = 1, o = {}) => pessoa(x, y, s * 0.72, { roupa: '#E58A2E', calca: '#2F5D8C', cabeloCor: P.cabelo[1], ...o });
   // carro lateral (frente para a direita), base das rodas em y
   const carro = (x, y, s = 1, cor = '#5C6B80', o = {}) => { const id = 'c' + (++uid); return `<g transform="translate(${x} ${y}) scale(${s})">
     <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient></defs>
@@ -104,7 +114,7 @@
       pessoa(62, 212, 0.95, { agitado: true, roupa: '#7C8E5A', calca: '#4B4B55', cabelo: 'curto', cabeloCor: P.cabelo[3] }) +
       `<path d="M30 70 l-8 -6 M94 70 l8 -6 M62 58 v-9" stroke="#B8202A" stroke-width="3.5" stroke-linecap="round"/>` +
       policial(150, 214, 0.95, { pare: true }) +
-      `<path d="M86 228 h46" stroke="#1B1D5C" stroke-width="2.5" stroke-dasharray="5 4"/><path d="M86 228 l7 -4 v8 z M132 228 l-7 -4 v8 z" fill="#1B1D5C"/>` + etiqueta(78, 14, 'distância', '#1B1D5C'),
+      `<path d="M86 228 h46" stroke="#1B1D5C" stroke-width="2.5" stroke-dasharray="5 4"/><path d="M86 228 l7 -4 v8 z M132 228 l-7 -4 v8 z" fill="#1B1D5C"/>` + etiqueta(84, 16, 'distância', '#1B1D5C'),
       'Policial mantém distância segura de pessoa em crise enquanto a ambulância do SAMU chega'),
     vd1: svg(ceu('#A9CBE8', '#F3F0EA') + arvore(330, 186, 1.1) + casa(10, 186, 1.05) + calcada(186) +
       pessoa(186, 214, 0.95, { roupa: '#B5577A', calca: '#3A3F56', cabelo: 'longo', cabeloCor: P.cabelo[1], pele: P.pele[0], olhar: 1 }) +
@@ -116,11 +126,11 @@
       'Policial retorna à casa da vítima para a visita tranquilizadora em até 72 horas'),
     crianca: svg(interior('#EAF0E6') + `<rect x="236" y="56" width="90" height="66" rx="4" fill="#CFE3F5" stroke="#FBFBF8" stroke-width="5"/><path d="M281 56 v66 M236 89 h90" stroke="#FBFBF8" stroke-width="3"/>` +
       policial(150, 216, 0.9, { fem: true, pele: P.pele[1] }) +
-      crianca(206, 216, 1, { pele: P.pele[0], olhar: -1 }) + `<path d="M178 70 q-8 -9 -14 -3 q-5 6 14 18 q19 -12 14 -18 q-6 -6 -14 3 z" fill="#B8202A"/>` + balao(30, 60, 96, 'Pode falar, tô aqui'),
+      crianca(206, 216, 1, { pele: P.pele[0], olhar: -1 }) + `<path d="M178 70 q-8 -9 -14 -3 q-5 6 14 18 q19 -12 14 -18 q-6 -6 -14 3 z" fill="#B8202A"/>` + balao(20, 14, 96, 'Pode falar, tô aqui'),
       'Policial feminina acolhe uma criança em local reservado'),
     fundada: svg(ceu() + predios('#CBD5E1') + calcada(186) + policial(112, 214, 0.98, { olhar: 1 }) +
       pessoa(206, 214, 0.95, { roupa: '#4F6D7A', calca: '#2F3542', mochila: true, cabeloCor: P.cabelo[2], pele: P.pele[2], olhar: -1 }) +
-      `<g transform="translate(300 74)"><circle r="20" fill="#FBFBF8" fill-opacity=".6" stroke="#1B1D5C" stroke-width="6"/><path d="M14 14 l18 18" stroke="#1B1D5C" stroke-width="8" stroke-linecap="round"/></g>` + balao(20, 40, 126, 'Qual o motivo concreto?'),
+      `<g transform="translate(300 74)"><circle r="20" fill="#FBFBF8" fill-opacity=".6" stroke="#1B1D5C" stroke-width="6"/><path d="M14 14 l18 18" stroke="#1B1D5C" stroke-width="8" stroke-linecap="round"/></g>` + balao(14, 12, 126, 'Qual o motivo concreto?'),
       'Policial avalia o motivo concreto antes de revistar um suspeito com mochila'),
     celular: svg(ceu('#A9C8E6', '#EEF2F7') + predios('#CED7E2') + calcada(186) + pessoa(70, 214, 0.95, { roupa: '#4E7D5B', celular: true, cabeloCor: P.cabelo[1] }) + policial(128, 216, 0.95) +
       `<g transform="translate(206 42)"><rect width="74" height="136" rx="12" fill="#111"/><rect x="6" y="12" width="62" height="110" rx="4" fill="#DCEAF7"/><rect x="25" y="52" width="24" height="20" rx="3" fill="#1B1D5C"/><path d="M29 52 v-6 a8 8 0 0 1 16 0 v6" stroke="#1B1D5C" stroke-width="4" fill="none"/><text x="37" y="96" font-family="Arial" font-weight="700" font-size="8" fill="#1B1D5C" text-anchor="middle">BLOQUEADO</text></g>` +
@@ -131,14 +141,14 @@
       `<g transform="translate(184 100)"><circle r="18" fill="#FBFBF8" fill-opacity=".85" stroke="#B8202A" stroke-width="5"/><path d="M-12 -12 l24 24" stroke="#B8202A" stroke-width="5"/></g>` + policial(150, 226, 0.88, { olhar: -1 }) + etiqueta(222, 168, 'CEROL É PROIBIDO'),
       'Policial orienta criança soltando pipa: linha com cerol é proibida'),
     migrantes: svg(ceu() + predios() + calcada(186) + `<g transform="translate(64 74)"><circle r="40" fill="#CFE3F5" stroke="#1B1D5C" stroke-width="4"/><path d="M-40 0 h80 M0 -40 q-26 40 0 80 M0 -40 q26 40 0 80 M-34 -20 h68 M-34 20 h68" stroke="#1B1D5C" stroke-width="2.5" fill="none"/></g>` +
-      pessoa(186, 214, 0.95, { roupa: '#C07A2E', mala: true, pele: P.pele[2], cabeloCor: P.cabelo[2], olhar: 1 }) + policial(276, 216, 0.95, { olhar: -1 }) + balao(176, 30, 98, 'Bem-vindo', '#1B1D5C', 'dir'),
+      pessoa(186, 214, 0.95, { roupa: '#C07A2E', mala: true, pele: P.pele[2], cabeloCor: P.cabelo[2], olhar: 1 }) + policial(276, 216, 0.95, { olhar: -1 }) + balao(200, 14, 98, 'Bem-vindo', '#1B1D5C', 'dir'),
       'Policial atende com respeito uma pessoa migrante com mala'),
     ciber: svg(interior('#E7E3EE') + `<rect x="40" y="120" width="290" height="10" fill="#7A5A3A"/><rect x="60" y="130" width="10" height="46" fill="#6B4E32"/><rect x="300" y="130" width="10" height="46" fill="#6B4E32"/>` +
       `<g transform="translate(166 30)"><rect width="150" height="92" rx="6" fill="#222"/><rect x="7" y="7" width="136" height="72" rx="3" fill="#FFF3E2"/><path d="M75 18 l26 46 h-52 z" fill="#B8202A"/><rect x="73" y="34" width="4" height="16" fill="#FBFBF8"/><rect x="73" y="53" width="4" height="4" fill="#FBFBF8"/><rect x="60" y="92" width="30" height="8" fill="#333"/></g>` +
       pessoa(92, 214, 0.95, { roupa: '#6B5CA5', celular: true, cabelo: 'longo', cabeloCor: P.cabelo[3], pele: P.pele[0] }) + etiqueta(286, 128, 'PIX', '#2F9E92') + etiqueta(170, 140, 'GOLPE!'),
       'Alerta de golpe pela internet e pelo Pix'),
     advogado: svg(ceu() + predios() + calcada(186) + viatura(10, 214, 0.72) + policial(176, 216, 0.95, { olhar: 1 }) +
-      pessoa(250, 216, 0.95, { roupa: '#2E2E3A', calca: '#23232D', maleta: true, tenis: '#2A1C12', cabeloCor: P.cabelo[2], olhar: -1 }) + balao(214, 32, 112, 'Carteira da OAB', '#1B1D5C', 'dir'),
+      pessoa(250, 216, 0.95, { roupa: '#2E2E3A', calca: '#23232D', maleta: true, tenis: '#2A1C12', cabeloCor: P.cabelo[2], olhar: -1 }) + balao(222, 14, 112, 'Carteira da OAB', '#1B1D5C', 'dir'),
       'Advogado se identifica com a carteira da OAB ao policial'),
     blitz: svg(ceu('#94BFE6', '#EDF3F9') + predios('#C9D4E0') + rua() + viatura(6, 220, 0.86) + cone(176, 226) + cone(212, 230) + cone(248, 234) +
       carro(250, 214, 0.62, '#3E5C7E') + policial(214, 196, 0.9, { pare: true, olhar: 1 }),
@@ -147,7 +157,7 @@
       etiqueta(134, 140, 'I 04.500') + policial(310, 216, 0.95, { olhar: -1 }),
       'Registro da natureza correta no REDS'),
     seguranca: svg(ceu() + predios() + rua() + viatura(150, 220, 0.92) + policial(96, 214, 1, { olhar: 1 }) +
-      `<g transform="translate(46 60)"><circle r="24" fill="#2E8B57"/><path d="M-11 0 l8 8 l15 -16" stroke="#FBFBF8" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>` + balao(116, 40, 98, 'Equipado e seguro'),
+      `<g transform="translate(46 60)"><circle r="24" fill="#2E8B57"/><path d="M-11 0 l8 8 l15 -16" stroke="#FBFBF8" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>` + balao(150, 30, 98, 'Equipado e seguro'),
       'Policial equipado com colete ao lado da viatura'),
     generica: svg(ceu() + predios() + calcada(186) + viatura(184, 214, 0.86) + policial(140, 216, 0.95) + pessoa(70, 216, 0.95, { roupa: '#4E7D5B', cabeloCor: P.cabelo[1], olhar: 1 }),
       'Policial militar atende um cidadão')
