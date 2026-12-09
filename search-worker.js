@@ -137,5 +137,6 @@ onmessage = (e) => {
   if (m.tipo === 'iniciar') carregar(m.base).catch(err => postMessage({ tipo: 'erro', msg: String(err) }));
   else if (m.tipo === 'extras') { const f = () => { extras(m.lista); postMessage({ tipo: 'extras-ok', docs }); }; if (estado.estudo) f(); else pendExtras.push(f); }
   else if (m.tipo === 'excluir') { excluidos = new Set(m.lista); }
+  else if (m.tipo === 'doc') postMessage({ tipo: 'resultado', id: m.id, partes: chunks.filter(c => c[0] === m.d).map(c => ({ p: c[1], t: c[2] })) });
   else if (m.tipo === 'buscar') postMessage({ tipo: 'resultado', id: m.id, ...buscar(m), estado });
 };

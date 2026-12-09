@@ -59,6 +59,7 @@ function iaCartao() {
 fetch('ia/ia.json').then(r => r.json()).then(m => { IA.mb = Math.round(m.bytes / 1e6); iaCartao(); }).catch(() => {});
 if (ls.get('ia', 0)) iaIniciar();
 
+const docW = (d) => new Promise(r => { const id = ++seq; pedidos.set(id, x => r(x.partes || [])); worker.postMessage({ tipo: 'doc', d, id }); });
 const buscarW = (args) => new Promise(r => { const id = ++seq; pedidos.set(id, r); worker.postMessage({ ...args, tipo: 'buscar', id }); });
 
 function estado() {
@@ -302,6 +303,7 @@ function cartaoResposta(q, termos, forte, ia = false) {
     <div class="trecho-chave">“${esc(chave)}”</div>
     <div class="fonte">📄 <b>Fonte:</b><br>${refHtml}</div>
     <div class="acoes" style="margin-top:10px"><button class="zap" data-zap="${esc(zap)}">Copiar resposta (WhatsApp)</button>
+    <a class="btn" href="#/preturno?livre=${encodeURIComponent(q)}">📋 Gerar pré-turno</a><a class="btn" href="#/folder?livre=${encodeURIComponent(q)}">🖼️ Gerar folder</a>
     <button data-fav='${esc(JSON.stringify({ q, txt: escolhidas.map(c => c.f).join(' '), refs: refs.map(x => ({ k: DOCS[x.d].k, p: x.p })) }))}'>☆ Favoritar</button></div>
     <p class="ref" style="margin:8px 0 0">Trechos extraídos automaticamente do acervo. Confira o documento antes de agir.</p></div>`;
 }
@@ -430,27 +432,16 @@ function telaPreturno(p) {
 }
 function montarTema(t) { folha = { titulo: t.titulo, norma: t.norma, secoes: JSON.parse(JSON.stringify(t.secoes)), refs: t.ref }; desenhar(); }
 async function montarLivre(tema) {
-  if (!pronto.normas) { toast('Aguarde o carregamento das normas'); return; }
-  $('#pt-folha').innerHTML = '<div style="padding:40px" class="carregando"><div class="spin"></div>Montando a instrução a partir do acervo…</div>';
-  const r = await buscarW({ q: tema, expandir: expansao(tema), soNormas: true, limite: 40 });
-  const forte = r.res.filter(x => x.cob >= (r.termos.length >= 3 ? 0.5 : 0.99)).sort((a, b) => ((DOCS[b.d] || {}).a || 0) - ((DOCS[a.d] || {}).a || 0) || b.score - a.score);
-  if (!forte.length) { folha = { titulo: tema, secoes: [{ t: 'Sem base no acervo', i: ['Não foi localizada norma no acervo que trate deste assunto.'] }], refs: [] }; desenhar(); return; }
-  const porDoc = new Map();
-  for (const x of forte) { if (!porDoc.has(x.d)) porDoc.set(x.d, []); porDoc.get(x.d).push(x); }
-  const secoes = [], refs = [];
-  for (const [d, xs] of [...porDoc.entries()].slice(0, 3)) {
-    const doc = DOCS[d]; const cand = [];
-    xs.slice(0, 5).forEach(x => frases(x.t).forEach(f => cand.push({ f, s: pontuaFrase(f, r.termos), p: x.p })));
-    cand.sort((a, b) => b.s - a.s);
-    const it = []; const vis = new Set(); const pags = new Set();
-    for (const c of cand) { if (vis.has(c.f.slice(0, 50))) continue; vis.add(c.f.slice(0, 50)); it.push(c.f.length > 260 ? c.f.slice(0, 257) + '…' : c.f); pags.add(c.p); if (it.length >= 4) break; }
-    if (!it.length) continue;
-    const curto = (doc.n.match(/^(.*?n[º°.]?\s*[\d./-]+[\w/-]*)/i) || [null, doc.t])[1];
-    secoes.push({ t: curto, i: it });
-    refs.push({ k: doc.k, p: [...pags].sort((a, b) => a - b).join(', ') });
-  }
-  folha = { titulo: tema, secoes, refs, auto: true }; desenhar();
+  const tCur = intencaoLocal(tema); if (tCur) { $('#pt-tema').value = tCur.id; montarTema(tCur); return; }
+  const msg = t => { $('#pt-folha').innerHTML = `<div style="padding:40px" class="carregando"><div class="spin"></div>${esc(t)}</div>`; };
+  try {
+    const g = await gerarConteudo(tema, msg);
+    folha = g ? preturnoGerado(g) : { titulo: tema, secoes: [{ t: 'Sem base no acervo', i: ['Não foi localizada norma no acervo que trate deste assunto.'] }], refs: [] };
+  } catch (e) { toast(e.message); return; }
+  desenhar();
 }
+// tema já curado com nome parecido com o digitado
+function intencaoLocal(q) { const n = normTxt(q); return C.temas.find(t => normTxt(t.titulo) === n) || null; }
 function itemHtml(it, si, ii) {
   if (typeof it === 'string') return `<li><span class="tx" contenteditable="true" data-ed="s${si}i${ii}t">${md(it)}</span></li>`;
   const sub = it.s && it.s.length ? `<ul class="sub">${it.s.map((x, k) => `<li contenteditable="true" data-ed="s${si}i${ii}u${k}">${md(x)}</li>`).join('')}</ul>` : '';
@@ -535,6 +526,120 @@ async function exportar(tipo) {
   toast(canvases.length > 1 ? `${canvases.length} folhas geradas` : 'Arquivo pronto');
 }
 
+/* ===== Gerador automático (qualquer tema do acervo) =====
+   Não inventa conteúdo: encontra a norma mais pertinente, extrai as regras dela e as organiza
+   por assunto. Com a busca inteligente ativa, a IA escolhe as frases pelo sentido da pergunta. */
+const SECOES_G = [
+  ['Do registro no REDS', /\b(reds|boletim de ocorr|\bbos?\b|historico|registr|natureza|campo|cad\b)/, 'documento', 'Registre'],
+  ['Das vedações e erros a evitar', /(^nao\b|\bnao (deve|e permitid|se admit|cabe|pode)|vedad|proibid|\bevit|deixar de|jamais|nunca)/, 'proibido', 'Atenção'],
+  ['Do fundamento legal', /\b(art\.|artigo|lei n|lei federal|decreto|constituic|cpp\b|codigo (penal|de processo)|sumula|stf|stj|jurisprud)/, 'balanca', 'O que diz a lei'],
+  ['Dos conceitos', /(considera-se|entende-se|conceito|define-se|denomina|consiste em|caracteriza-se|\be (a|o|um|uma) [a-z]+ (que|de|em))/, 'livro', 'O que é'],
+  ['Das situações que caracterizam', /(exemplo|situac|indicio|hipotese|circunstanc|quando houver|nos casos)/, 'olho', 'Quando ocorre'],
+  ['Da segurança', /(seguranc|risco|protec|colete|abrig|distanc|arma de fogo)/, 'escudo', 'Segurança'],
+  ['Do procedimento', /(dever|deve|realiz|proced|verific|acion|conduz|comunic|providenc|atent|orient|abord|garant|solicit|encaminh|identific|preserv|apreend)/, 'policial', 'Como agir']
+];
+const TITULOS_G = [
+  [/fundada suspeita|justa causa/, 'Fundada suspeita', 'olho'], [/consentimento|autoriza/, 'Consentimento', 'check'], [/mandado/, 'Mandado judicial', 'documento'],
+  [/denuncia anonima/, 'Denúncia anônima', 'telefone'], [/algem/, 'Algemas', 'algema'], [/drog|entorpec/, 'Drogas', 'alerta'], [/veicul|carro|motocicl|condutor/, 'Veículo', 'carro'],
+  [/domicil|residenc|imovel|casa\b/, 'Domicílio', 'casa'], [/crianc|adolescen|menor de idade/, 'Criança e adolescente', 'crianca'], [/vitima/, 'Vítima', 'coracao'],
+  [/copom|rede radio|despach/, 'Comunique', 'radio'], [/flagrante/, 'Flagrante', 'algema'], [/camera|gravac|video/, 'Gravação', 'camera'], [/testemunh/, 'Testemunhas', 'pessoas'],
+  [/local de crime|pericia|vestigio/, 'Local do crime', 'localizacao'], [/uso da forca|forca/, 'Uso da força', 'maos'], [/arma/, 'Armas', 'alerta'], [/busca pessoal|revista/, 'Busca pessoal', 'revista'],
+  [/reds|boletim|historico/, 'Registre no REDS', 'documento'], [/samu|saude|hospital|socorr/, 'Socorro', 'ambulancia'], [/conselho tutelar/, 'Conselho Tutelar', 'familia'], [/mulher|domestic/, 'Proteção à mulher', 'mulher'],
+  [/posicion/, 'Posicionamento', 'carro'], [/ordem de parada|pare\b|parada/, 'Ordem de parada', 'cone'], [/giroflex|sirene|sinaliz/, 'Sinalização', 'sirene'],
+  [/abrigo|pontos quentes/, 'Abrigo', 'escudo'], [/verbaliz/, 'Verbalização', 'conversa'], [/nivel/, 'Nível da abordagem', 'alerta'], [/vistoria|busca veicular/, 'Busca no veículo', 'revista'],
+  [/pista|trafego|via publica/, 'Local da parada', 'localizacao'], [/documento/, 'Documentos', 'documento'], [/motocicl|motociclist/, 'Motocicletas', 'carro'],
+  [/seguranc|risco/, 'Segurança', 'escudo'], [/celular|telefone|aparelho/, 'Celular', 'celular'], [/policial militar|guarnicao|equipe/, 'A equipe', 'policial']
+];
+function limpaTrecho(t) {
+  return t.replace(/[\uf0b7\uf0a7\uf0d8\u2022\u25aa]/g, ' ¶').replace(/PROCEDIMENTO OPERACIONAL PADR[ÃA]O.*?Folha:\s*\d+\s*\/\s*\d+/gis, ' ').replace(/Verifique a autenticidade[^\n]*?(\s|$)/gi, ' ')
+    .replace(/https?:\/\/\S+/g, ' ').replace(/Documento assinado[^.]*\.?/gi, ' ').replace(/\s+/g, ' ')
+    .replace(/\s(?=[a-z]\)\s)/g, ' ¶').replace(/\s(?=\d{1,2}(\.\d{1,2}){1,3}\s+[A-ZÁÉÍÓÚ])/g, ' ¶');
+}
+function unidades(txt) {
+  const out = [];
+  for (const bloco of limpaTrecho(txt).split('¶')) for (let f of frases(bloco.trim() + ' ')) {
+    f = f.replace(/([a-zà-ú\)])\d{1,2}(?=[\s,.;:])/g, '$1').replace(/^\d{1,2}(\.\d{1,2}){0,3}\s+/, '').replace(/^([A-ZÁÉÍÓÚÂÊÔÃÕÇ]{2,}[\s–-]+){2,}(?=[A-ZÁÉÍÓÚ][a-zà-ú])/, '').replace(/^\d{1,2}(\.\d{1,2}){0,3}\s+/, '').replace(/^[a-z]\)\s+/, '').replace(/^Considerando que\s+/i, '').replace(/^Ressalta-se que\s+/i, '').replace(/^Assim,\s+/i, '').trim();
+    // título colado no início da frase (ex.: "Conceitos aplicáveis à área X Para proceder…")
+    const tc = f.match(/^([A-ZÁÉÍÓÚ][^A-ZÁÉÍÓÚÂÊÔ.;:!?]{7,75}?[a-zà-ú)])\s+(?=[A-ZÁÉÍÓÚÂÊÔ][a-zà-ú]*\s+[a-zà-ú(])/);
+    if (tc && !/\b(é|são|deve|devem|será|serão|pode|podem|foi|há|tem)\b/.test(tc[1])) f = f.slice(tc[0].length);
+    const dp = f.indexOf(':'); if (dp > 0 && dp < 70 && f.length < 130 && !/\b(é|são|deve|devem|será|pode|foi)\b/.test(f.slice(0, dp))) continue; // título com dois-pontos
+    if (/^\d/.test(f) || /\b(art|arts|inc|n[º°])\.$/i.test(f)) continue;
+    if (/\b(Figura|Quadro|Tabela|Gráfico)\s+\d+/.test(f) || (/Fonte:/.test(f) && f.length < 160) || /^\d+\s+[a-zà-ú]/.test(f) || /^[a-zà-ú]/.test(f.replace(/^\W+/, ''))) continue;
+    if (/:\s*$/.test(f) || /^[^a-zà-ú]{25,}/.test(f)) continue; // chamadas de lista e títulos
+    if (f.length < 45 || f.length > 520 || /_{3,}|X{4,}|\.{4,}|Folha:|ESTADO-MAIOR|Belo Horizonte, \d|Assunto:|Ref\.:/.test(f)) continue;
+    if ((f.match(/\d/g) || []).length > f.length * 0.25) continue;
+    out.push(f.charAt(0).toUpperCase() + f.slice(1));
+  }
+  return out;
+}
+const corta = (f, n) => {
+  f = f.replace(/;\s*$/, '.'); if (f.length <= n) return f;
+  let c = f.slice(0, n); const i = Math.max(c.lastIndexOf('; '), c.lastIndexOf(', '), c.lastIndexOf(': '), c.lastIndexOf(' – ')); c = i > n * 0.5 ? c.slice(0, i) : c.slice(0, c.lastIndexOf(' '));
+  // não termina a frase em palavra solta (pois, que, de, uso de…)
+  for (let k = 0; k < 4; k++) c = c.replace(/\s+(pois|que|e|ou|de|do|da|dos|das|para|como|sobre|o|a|os|as|em|no|na|com|por|ao|à|uso|um|uma|se|quando|onde|mas|porém)$/i, '');
+  c = c.replace(/[,;:\s–-]+$/, ''); if ((c.match(/\(/g) || []).length > (c.match(/\)/g) || []).length) c += ')';
+  return c + '.';
+};
+async function gerarConteudo(tema, aviso = () => {}) {
+  if (!pronto.normas) throw new Error('Aguarde o carregamento das normas');
+  aviso('Procurando a norma sobre o tema…');
+  const ex = expansao(tema); let sem = null;
+  if (IA.pronta) { const s = await iaPedir({ tipo: 'buscar', q: tema, k: 200 }); if (s) sem = s.top; }
+  const r = await buscarW({ q: tema, expandir: ex, soNormas: true, limite: 80, sem, lim: sem ? IA.lim : null });
+  const rel = r.res.filter(x => x.rel || x.cob >= (r.termos.length >= 3 ? 0.5 : 0.99));
+  if (!rel.length) return null;
+  // norma principal: a que concentra os trechos mais pertinentes (desempate pela mais recente)
+  const pd = new Map(); rel.slice(0, 30).forEach((x, i) => pd.set(x.d, (pd.get(x.d) || 0) + x.score / (1 + i * 0.05)));
+  const ordem = [...pd.entries()].sort((a, b) => b[1] - a[1] || ((DOCS[b[0]] || {}).a || 0) - ((DOCS[a[0]] || {}).a || 0));
+  const princ = ordem[0][0]; const outros = ordem.slice(1, 3).filter(([, v]) => v >= ordem[0][1] * 0.45).map(([d]) => d);
+  aviso('Lendo ' + DOCS[princ].n.slice(0, 60) + '…');
+  const pagsHit = new Set(rel.filter(x => x.d === princ).map(x => x.p));
+  let partes = await docW(princ);
+  if (partes.length > 40) partes = partes.filter(x => [...pagsHit].some(p => Math.abs(p - x.p) <= 1)); // manuais longos: só o entorno das páginas pertinentes
+  const cand = []; const vistos = new Set();
+  const add = (d, p, f, bonus) => { const k = normTxt(f).slice(0, 60); if (vistos.has(k)) return; vistos.add(k); cand.push({ d, p, f, ord: cand.length, bonus }); };
+  partes.forEach(x => unidades(x.t).forEach(f => add(princ, x.p, f, pagsHit.has(x.p) ? 0.6 : 0)));
+  rel.filter(x => outros.includes(x.d)).slice(0, 6).forEach(x => unidades(x.t).forEach(f => add(x.d, x.p, f, -0.4)));
+  const termos = [...new Set(r.termos.concat(normTxt(ex.join(' ')).split(' ').filter(w => w.length > 3)))];
+  // prefere frases que dizem o que fazer (regras), e não as que só descrevem o documento
+  const NORMATIVA = /\b(deve|deverao|devera|devem|e vedad|nao deve|nao pode|e obrigat|sempre|nunca|jamais|cabe ao|compete|e proibid|e necessari|e permitid|somente|apenas)\b/;
+  const META = /(manual|secao|capitulo|este documento|presente (pop|memorando|manual|instrucao|documento)|objetiva|tem (por|como) objetivo|apresenta|finalidade|abrangencia|anexo|estabelecido em|revisao)/;
+  cand.forEach(c => { c.n = normTxt(c.f); c.s = pontuaFrase(c.f, termos) * 0.5 + c.bonus + (NORMATIVA.test(c.n) ? 1.2 : 0) + (/^[A-ZÁÉÍÓÚ][a-zà-ú]+(ar|er|ir)\b/.test(c.f) ? 0.9 : 0) - (META.test(c.n) ? 2.2 : 0); c.sec = SECOES_G.findIndex(([, re]) => re.test(c.n)); if (c.sec < 0) c.sec = 6; });
+  if (IA.pronta) {
+    aviso('A IA está selecionando as regras mais importantes…');
+    const pre = cand.slice().sort((a, b) => b.s - a.s).slice(0, 48);
+    const sc = await iaPedir({ tipo: 'frases', q: tema, frases: pre.map(c => c.f.slice(0, 400)) });
+    if (sc) pre.forEach((c, i) => c.s += (sc.scores[i] - 0.8) * 40);
+  }
+  const top = cand.slice().sort((a, b) => b.s - a.s).slice(0, 26);
+  const nome = d => { const n = DOCS[d].n; const m = n.match(/^(.*?n[º°.]?\s*[\d./-]+[\w/-]*)/i); if (!m) return n; const suf = n.slice(m[1].length).match(/^\s*[–-]\s*([A-Z]{2,6})\b/); return m[1] + (suf ? ' – ' + suf[1] : ''); };
+  const refs = [princ, ...outros].map(d => ({ k: DOCS[d].k, p: [...new Set(top.filter(c => c.d === d).map(c => c.p))].sort((a, b) => a - b).join(', ') })).filter(x => x.p);
+  return { tema, top, cand, princ, outros, refs, norma: nome(princ) + (outros.length ? ' e outras normas' : ''), nomeDoc: DOCS[princ].n };
+}
+function preturnoGerado(g) {
+  const secoes = SECOES_G.map(([t]) => ({ t, i: [] }));
+  g.top.slice().sort((a, b) => (a.d === g.princ ? 0 : 1) - (b.d === g.princ ? 0 : 1) || a.ord - b.ord).forEach(c => { if (secoes[c.sec].i.length < 5) secoes[c.sec].i.push(corta(c.f, 330)); });
+  const ordemSec = [3, 2, 4, 6, 5, 0, 1];
+  return { titulo: g.tema.charAt(0).toUpperCase() + g.tema.slice(1), norma: g.nomeDoc, secoes: ordemSec.map(i => secoes[i]).filter(s => s.i.length), refs: g.refs, auto: true };
+}
+function folderGerado(g) {
+  const usados = new Set(); const cards = []; const tit = new Set();
+  const intro = g.top.find(c => c.sec === 3) || g.top.find(c => c.sec === 4) || g.top[0]; usados.add(intro);
+  const NEG = /(nao (deve|devem|pode|podem|se deve|e permitid)|vedad|proibid|evit|jamais|nunca)/;
+  const nao = g.top.filter(c => c.sec === 1 && NEG.test(normTxt(corta(c.f, 95)))).slice(0, 2); nao.forEach(c => usados.add(c));
+  const pref = g.top.filter(c => c.f.length <= 150).concat(g.top.filter(c => c.f.length > 150));
+  for (const c of pref) {
+    if (cards.length >= 6) break; if (usados.has(c)) continue;
+    let [t, ic] = (TITULOS_G.find(([re, tt]) => re.test(c.n) && !tit.has(tt)) || []).slice(1);
+    if (!t && !tit.has(SECOES_G[c.sec][3])) { t = SECOES_G[c.sec][3]; ic = SECOES_G[c.sec][2]; }
+    if (!t) { t = ['Importante', 'Lembre-se', 'Fique atento', 'Regra', 'Observe', 'Cuidado'].find(x => !tit.has(x)); ic = SECOES_G[c.sec][2]; }
+    tit.add(t); usados.add(c); cards.push({ ic, t, d: corta(c.f, 125) });
+  }
+  return { titulo: g.tema.toUpperCase(), heroi: (TITULOS_G.find(([re]) => re.test(normTxt(g.tema))) || [0, 0, 'documento'])[2],
+    intro: corta(intro.f, 190), cards, nao: nao.map(c => corta(c.f, 95)),
+    dest: 'Em caso de dúvida, consulte a norma completa: ' + g.norma + '.', norma: g.norma };
+}
+
 /* ---------------- Folder (linguagem simples, com pictogramas) ---------------- */
 const pic = (n, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${(window.PICTOS || {})[n] || PICTOS.documento}</svg>`;
 const FOLDER_BRANCO = { titulo: 'TÍTULO DO TEMA', heroi: 'alerta', intro: 'Escreva aqui, em uma ou duas frases simples, do que trata o folder.',
@@ -549,18 +654,30 @@ function folderDeTema(t) {
 function telaFolder(p) {
   const sel = $('#fd-tema');
   if (!sel.options.length) {
-    sel.innerHTML = C.temas.map(t => `<option value="${t.id}">${t.icone || ''} ${esc(t.titulo)}</option>`).join('') + '<option value="_branco">✏️ Modelo em branco (escrever do zero)</option>';
+    sel.innerHTML = C.temas.map(t => `<option value="${t.id}">${t.icone || ''} ${esc(t.titulo)}</option>`).join('') + '<option value="_branco">✏️ Modelo em branco (escrever do zero)</option><option value="_livre" hidden>🧠 Tema digitado</option>';
     $('#fd-evento').value = ls.get('fd-evento', ''); $('#fd-sub').value = ls.get('fd-sub', ''); $('#fd-cor').value = ls.get('fd-cor', 'vermelho');
-    const montar = () => { fd = sel.value === '_branco' ? JSON.parse(JSON.stringify(FOLDER_BRANCO)) : folderDeTema(C.temas.find(t => t.id === sel.value)); desenharFolder(); };
+    const montar = () => { $('#fd-aviso').textContent = ''; if (sel.value === '_livre') return; fd = sel.value === '_branco' ? JSON.parse(JSON.stringify(FOLDER_BRANCO)) : folderDeTema(C.temas.find(t => t.id === sel.value)); desenharFolder(); };
     sel.onchange = montar; $('#fd-gerar').onclick = montar;
     $('#fd-mais').onclick = () => { lerFolder(); if (fd.cards.length >= 9) { toast('Máximo de 9 quadros'); return; } fd.cards.push({ ic: 'check', t: 'Novo quadro', d: 'Escreva aqui.' }); desenharFolder(); };
     ['fd-evento', 'fd-sub', 'fd-cor'].forEach(id => $('#' + id).addEventListener('input', () => { ls.set(id, $('#' + id).value); lerFolder(); desenharFolder(); }));
+    const gerarLivre = async () => {
+      const t = $('#fd-livre').value.trim(); if (!t) { toast('Digite um tema'); return; }
+      const c = intencaoLocal(t); if (c) { sel.value = c.id; fd = folderDeTema(c); desenharFolder(); return; }
+      $('#fd-folha').innerHTML = '<div style="padding:40px;width:794px;background:#fff" class="carregando"><div class="spin"></div><span id="fd-msg">Gerando…</span></div>';
+      try { const g = await gerarConteudo(t, m => { const e = $('#fd-msg'); if (e) e.textContent = m; });
+        if (!g) { $('#fd-folha').innerHTML = '<div style="padding:40px;width:794px;background:#fff">Não foi localizada norma no acervo que trate deste assunto.</div>'; return; }
+        fd = folderGerado(g); sel.value = '_livre'; desenharFolder();
+        $('#fd-aviso').textContent = '🧠 Folder montado automaticamente a partir de ' + g.nomeDoc + '. Revise os textos antes de imprimir.';
+      } catch (e) { toast(e.message); }
+    };
+    $('#fd-ia').onclick = gerarLivre; $('#fd-livre').addEventListener('keydown', e => { if (e.key === 'Enter') gerarLivre(); });
     $('#fd-pdf').onclick = () => exportarFolder('pdf'); $('#fd-png').onclick = () => exportarFolder('png');
     addEventListener('resize', escalaFolder);
     document.addEventListener('click', (e) => { if (!e.target.closest('.fd-paleta') && !e.target.closest('[data-pic]')) $('#fd-paleta').hidden = true; });
   }
-  const tid = p.get('tema');
-  if (tid && C.temas.some(t => t.id === tid)) { sel.value = tid; fd = folderDeTema(C.temas.find(t => t.id === tid)); desenharFolder(); }
+  const tid = p.get('tema'), livreF = p.get('livre');
+  if (livreF) { $('#fd-livre').value = livreF; $('#fd-ia').click(); }
+  else if (tid && C.temas.some(t => t.id === tid)) { sel.value = tid; fd = folderDeTema(C.temas.find(t => t.id === tid)); desenharFolder(); }
   else if (!fd) { sel.value = C.temas[0].id; fd = folderDeTema(C.temas[0]); desenharFolder(); }
   escalaFolder();
 }
@@ -576,7 +693,7 @@ function desenharFolder() {
   const ev = $('#fd-evento').value.trim(), sub = $('#fd-sub').value.trim(); const n = fd.cards.length;
   const cols = n <= 4 ? 2 : 3;
   $('#fd-folha').innerHTML = `<div class="fd" data-cor="${esc($('#fd-cor').value)}" style="--cols:${cols}">
-    <header class="fd-banner"><img src="img/escudo.png" alt="">
+    <header class="fd-banner"><img src="img/pmmg.png" alt="PMMG">
       <div class="fd-bc"><div class="fd-inst">Polícia Militar de Minas Gerais · 34º BPM</div>
         <div class="fd-ev">${esc(ev || 'POLÍCIA MILITAR')}</div><div class="fd-evsub">${esc(sub || '34º Batalhão de Polícia Militar')}</div></div>
       <img src="img/escudo.png" alt=""></header>
@@ -614,7 +731,8 @@ function ajustarFolder() {
   const sobra = () => { const d = $('.fd-dest', f); return corpo.scrollHeight <= corpo.clientHeight + 1 && d.offsetTop - ($('.fd-nao', f) || $('.fd-cards', f)).offsetTop - ($('.fd-nao', f) || $('.fd-cards', f)).offsetHeight >= 12; };
   let fs = 22; f.style.setProperty('--fs', fs + 'px');
   while (!sobra() && fs > 10) { fs -= 0.5; f.style.setProperty('--fs', fs + 'px'); }
-  $('#fd-aviso').textContent = corpo.scrollHeight > corpo.clientHeight + 1 ? '⚠️ O texto não cabe em uma folha: encurte as frases ou apague um quadro.' : '';
+  if (corpo.scrollHeight > corpo.clientHeight + 1) $('#fd-aviso').textContent = '⚠️ O texto não cabe em uma folha: encurte as frases ou apague um quadro.';
+  else if ($('#fd-aviso').textContent.startsWith('⚠️')) $('#fd-aviso').textContent = '';
 }
 function escalaFolder() {
   const palco = $('#fd-palco'); if (!palco || !palco.offsetWidth) return;
