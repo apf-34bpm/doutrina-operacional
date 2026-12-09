@@ -431,13 +431,16 @@ function telaPreturno(p) {
   ajustarEscala();
 }
 function montarTema(t) { folha = { titulo: t.titulo, norma: t.norma, secoes: JSON.parse(JSON.stringify(t.secoes)), refs: t.ref }; desenhar(); }
+let livreVez = 0;
 async function montarLivre(tema) {
+  const vez = ++livreVez;
   const tCur = intencaoLocal(tema); if (tCur) { $('#pt-tema').value = tCur.id; montarTema(tCur); return; }
-  const msg = t => { $('#pt-folha').innerHTML = `<div style="padding:40px" class="carregando"><div class="spin"></div>${esc(t)}</div>`; };
+  const msg = t => { if (vez === livreVez) $('#pt-folha').innerHTML = `<div style="padding:40px;width:794px;background:#fff" class="carregando"><div class="spin"></div>${esc(t)}</div>`; };
   try {
     const g = await gerarConteudo(tema, msg);
+    if (vez !== livreVez) return; // outra geração começou depois desta
     folha = g ? preturnoGerado(g) : { titulo: tema, secoes: [{ t: 'Sem base no acervo', i: ['Não foi localizada norma no acervo que trate deste assunto.'] }], refs: [] };
-  } catch (e) { toast(e.message); return; }
+  } catch (e) { if (vez === livreVez) { msg('Não foi possível gerar: ' + e.message); toast(e.message); } console.error(e); return; }
   desenhar();
 }
 // tema já curado com nome parecido com o digitado
@@ -661,15 +664,18 @@ function telaFolder(p) {
     sel.onchange = montar; $('#fd-gerar').onclick = montar;
     $('#fd-mais').onclick = () => { lerFolder(); if (fd.cards.length >= 9) { toast('Máximo de 9 quadros'); return; } fd.cards.push({ ic: 'check', t: 'Novo quadro', d: 'Escreva aqui.' }); desenharFolder(); };
     ['fd-evento', 'fd-sub', 'fd-cor'].forEach(id => $('#' + id).addEventListener('input', () => { ls.set(id, $('#' + id).value); lerFolder(); desenharFolder(); }));
+    let fdVez = 0;
     const gerarLivre = async () => {
+      const vez = ++fdVez;
       const t = $('#fd-livre').value.trim(); if (!t) { toast('Digite um tema'); return; }
       const c = intencaoLocal(t); if (c) { sel.value = c.id; fd = folderDeTema(c); desenharFolder(); return; }
       $('#fd-folha').innerHTML = '<div style="padding:40px;width:794px;background:#fff" class="carregando"><div class="spin"></div><span id="fd-msg">Gerando…</span></div>';
-      try { const g = await gerarConteudo(t, m => { const e = $('#fd-msg'); if (e) e.textContent = m; });
+      try { const g = await gerarConteudo(t, m => { const e = $('#fd-msg'); if (e && vez === fdVez) e.textContent = m; });
+        if (vez !== fdVez) return;
         if (!g) { $('#fd-folha').innerHTML = '<div style="padding:40px;width:794px;background:#fff">Não foi localizada norma no acervo que trate deste assunto.</div>'; return; }
         fd = folderGerado(g); sel.value = '_livre'; desenharFolder();
         $('#fd-aviso').textContent = '🧠 Folder montado automaticamente a partir de ' + g.nomeDoc + '. Revise os textos antes de imprimir.';
-      } catch (e) { toast(e.message); }
+      } catch (e) { if (vez === fdVez) { const el = $('#fd-msg'); if (el) el.textContent = 'Não foi possível gerar: ' + e.message; } console.error(e); }
     };
     $('#fd-ia').onclick = gerarLivre; $('#fd-livre').addEventListener('keydown', e => { if (e.key === 'Enter') gerarLivre(); });
     $('#fd-pdf').onclick = () => exportarFolder('pdf'); $('#fd-png').onclick = () => exportarFolder('png');
