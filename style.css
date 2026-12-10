@@ -324,3 +324,4 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px 80px}
 .rank .n{color:var(--caqui-txt)}
 .topo{border-bottom-width:4px}
 @media (prefers-color-scheme: dark){.resposta h3,.rank .n{color:#D9D2C1}.nav a.ativo{color:#1E1C1C}mark{color:#1E1C1C}.btn-g.m{background:#A08F63;color:#1E1C1C}}
+@media(max-width:760px){.marca{flex:1;min-width:0}.marca span{overflow:hidden;min-width:0}.marca b,.marca small,.marca .estado{overflow:hidden;text-overflow:ellipsis}.topo .f34-btn-ferr{margin-left:0}.topo-in{gap:8px}}

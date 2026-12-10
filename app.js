@@ -255,7 +255,7 @@ async function cartaoIntencao(q, t) {
   const refs = t.ref.map(x => { const d = porK[x.k]; if (!d) return ''; const pg = String(x.p).split(/[-,\s]/)[0]; const l = linkPdf(d.k, +pg || 1, q); return `${selo(d)} ${l ? `<a href="${l}">` : ''}${esc(d.n)}${x.p ? ' – p. ' + esc(String(x.p)) : ''}${l ? '</a>' : ''}`; }).filter(Boolean).join('<br>');
   const zap = textoZap(q, ord.map(x => x.txt), t.ref.map(x => porK[x.k] ? refTxt({ k: x.k, p: x.p }) : '').filter(Boolean));
   const ck = C.checklists.find(c => c.id === 'ck-' + t.id || (c.ref && t.ref.some(r => r.k === c.ref)));
-  return `<div class="resposta conversa"><h3>Resposta <span class="selo-ia">🧠 IA</span></h3>
+  return `<div class="resposta conversa" data-f34-bloco><h3>Resposta <span class="selo-ia">🧠 IA</span>${window.F34 ? ' ' + F34.botaoLer('') : ''}</h3>
     <div class="entendi">Entendi. Sua dúvida é sobre <b>${esc(t.titulo)}</b>. Veja o que a norma determina:</div>
     <ul class="pontos">${ord.map(x => `<li>${x.html}</li>`).join('')}</ul>
     <div class="fonte">📄 <b>Fonte:</b> ${esc(t.norma)}<br>${refs}</div>
@@ -267,7 +267,7 @@ async function cartaoIntencao(q, t) {
 function cartaoFaq(f) {
   const refs = f.ref.map(r => `<a href="${linkPdf(r.k, r.p) || '#/acervo'}">${esc(refTxt(r))}</a>`).join('<br>');
   const zap = textoZap(f.p, [semMd(f.r)], f.ref.map(refTxt));
-  return `<div class="resposta"><h3>Resposta</h3><div class="pergunta">${esc(f.p)}</div><div>${md(f.r)}</div>
+  return `<div class="resposta" data-f34-bloco><h3>Resposta${window.F34 ? ' ' + F34.botaoLer('') : ''}</h3><div class="pergunta">${esc(f.p)}</div><div>${md(f.r)}</div>
     <div class="fonte">📄 <b>Fonte:</b><br>${refs}</div>
     <div class="acoes" style="margin-top:10px"><button class="zap" data-zap="${esc(zap)}">Copiar resposta (WhatsApp)</button>
     <button data-fav='${esc(JSON.stringify({ q: f.p, txt: semMd(f.r), refs: f.ref }))}'>☆ Favoritar</button></div></div>`;
@@ -299,7 +299,7 @@ function cartaoResposta(q, termos, forte, ia = false) {
   const refHtml = refs.map(x => { const d = DOCS[x.d]; const l = linkPdf(d.k, x.p, q); return `${selo(d)} ${l ? `<a href="${l}">` : ''}${esc(d.n)}${d.pg !== false ? ' – p. ' + x.p : ''}${l ? '</a>' : ''}`; }).join('<br>');
   const chave = escolhidas[0].f.length > 200 ? escolhidas[0].f.slice(0, 197) + '…' : escolhidas[0].f;
   const zap = textoZap(q, escolhidas.map(c => c.f), refs.map(x => refTxt({ k: DOCS[x.d].k, p: x.p })));
-  return `<div class="resposta"><h3>O que dizem as normas${ia ? ' <span class="selo-ia">🧠 IA</span>' : ''}</h3><div class="pergunta">${esc(q)}</div>
+  return `<div class="resposta" data-f34-bloco><h3>O que dizem as normas${ia ? ' <span class="selo-ia">🧠 IA</span>' : ''}${window.F34 ? ' ' + F34.botaoLer('') : ''}</h3><div class="pergunta">${esc(q)}</div>
     <ul>${escolhidas.map(c => `<li>${destacar(c.f, termos)}</li>`).join('')}</ul>
     <div class="trecho-chave">“${esc(chave)}”</div>
     <div class="fonte">📄 <b>Fonte:</b><br>${refHtml}</div>
@@ -903,8 +903,26 @@ if (window.F34) {
       { ic: '⭐', txt: 'Favoritos', desc: 'Respostas salvas neste aparelho', clique: ir('#/favoritos') },
       { ic: '📚', txt: 'Acervo e vigência', desc: 'Todas as normas, com selo de vigência', clique: ir('#/acervo') },
       { ic: '📊', txt: 'Temas mais consultados', clique: ir('#/temas') },
+      { ic: '⚖️', txt: 'Dúvida de procedimento?', desc: 'SAD, PCD, IPM, PAV: abra o Bizu do Encarregado', clique: () => { location.href = 'https://pedrohenriquerodriguesaredes-prog.github.io/bizu-do-encarregado-34bpm/#duvidas'; } },
+      { ic: '♿', txt: 'Acessibilidade', desc: 'Letra maior, alto contraste e leitura em voz', clique: () => F34.abrirAcess() },
+      { ic: '🧭', txt: 'Tour de apresentação', clique: () => F34._tour && F34._tour(true) },
       { ic: '🔧', txt: 'Administração', clique: ir('#/admin') },
       { ic: '🧰', txt: 'Outras ferramentas do 34º BPM', clique: () => F34.abrirFerramentas() }]) }]);
 }
 inicio(); rota();
+if (window.F34) {
+  const tour = F34.tour('doutrina34-tour-v1', [
+    { titulo: 'Bem-vindo à Doutrina Operacional', texto: 'Pesquise nas normas da PMMG e veja a resposta com o documento e a página de onde ela foi tirada. As respostas vêm só do acervo.' },
+    { sel: '#q0', titulo: 'Pergunte do seu jeito', texto: 'Escreva ou fale (🎤) a dúvida da ocorrência. As sugestões abaixo mostram exemplos.' },
+    { sel: '.atalhos', titulo: 'Ferramentas da tropa', texto: 'Instrução Pré-Turno, folders, checklists de ocorrência e o acervo com a vigência das normas.' },
+    { sel: '#f34-barra', titulo: 'Navegação', texto: 'No celular, use a barra de baixo. Em “Mais” ficam Folder, Favoritos, Acervo e Administração.' },
+    { sel: '[data-f34-acess]', titulo: 'Acessibilidade', texto: 'Letra maior, alto contraste para o sol forte e leitura das respostas em voz alta (🔊).' },
+    { sel: '[data-f34-ferramentas]', titulo: 'Outras ferramentas', texto: 'Bizu do Encarregado, Sistema APF e Gerador de Releases a um toque.' }]);
+  const nov = F34.novidades('doutrina34-novidades', '10/12/2026', [
+    '<b>Identidade visual da PMMG</b> (MIV 2025): cores cáqui e preto e fontes Rawline e Teko, também nas folhas do Pré-Turno e nos folders.',
+    '<b>Integração com o Bizu do Encarregado</b>: as Dúvidas do Bizu agora citam trechos do acervo (MAPPA Anotado e outras normas) com documento e página.',
+    '<b>Acessibilidade</b> (botão Aa): letra maior, alto contraste e leitura das respostas em voz alta (🔊).',
+    '<b>Tour</b> de apresentação para quem chega pela primeira vez.']);
+  setTimeout(() => { if (location.hash.length > 2 && !location.hash.startsWith('#/?')) { nov(); return; } if (tour()) F34.LS.set('doutrina34-novidades', '10/12/2026'); else nov(); }, 700);
+}
 })();
