@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-f34="doutrina">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -10,26 +10,26 @@
 <link rel="icon" href="img/icon-192.png">
 <link rel="apple-touch-icon" href="img/icon-192.png">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="ferramentas.css">
 </head>
 <body>
 <header class="topo">
   <div class="topo-in">
     <a class="marca" href="#/">
       <img src="img/escudo.png" alt="Escudo do 34º BPM">
-      <span><b>DOUTRINA OPERACIONAL</b><small>34º Batalhão de Polícia Militar</small></span>
+      <span><b>DOUTRINA OPERACIONAL</b><small>34º Batalhão de Polícia Militar</small><i class="estado" id="estado"></i></span>
     </a>
-    <span class="estado" id="estado"></span>
     <nav class="nav" id="nav">
       <a href="#/" data-v="inicio">Início</a>
       <a href="#/busca" data-v="busca">Pesquisar</a>
       <a href="#/preturno" data-v="preturno">Pré-Turno</a>
       <a href="#/folder" data-v="folder">Folder</a>
       <a href="#/checklists" data-v="checklists">Checklists</a>
-      <a href="#/temas" data-v="temas">Mais consultados</a>
       <a href="#/favoritos" data-v="favoritos">Favoritos</a>
       <a href="#/acervo" data-v="acervo">Acervo</a>
-      <a href="#/admin" data-v="admin">Administração</a>
+      <a href="#/temas" data-v="temas">Mais consultados</a>
     </nav>
+    <button class="f34-btn-ferr" data-f34-ferramentas title="Outras ferramentas do 34º BPM"><span class="f34-grade"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="bt-txt">Ferramentas</span></button>
   </div>
 </header>
 
@@ -49,7 +49,7 @@
       <div class="chips" id="faqchips"></div>
     </div>
     <div class="atalhos">
-      <a class="atalho" href="#/preturno"><b>Gerar Instrução Pré-Turno</b><span>Folha A4 pronta para imprimir ou enviar no WhatsApp.</span></a>
+      <a class="atalho" href="#/preturno"><b>Gerar Instrução <span class="nq">Pré-Turno</span></b><span>Folha A4 pronta para imprimir ou enviar no WhatsApp.</span></a>
       <a class="atalho" href="#/folder"><b>Criar folder</b><span>Panfleto de orientação para operações e eventos, pronto para imprimir ou enviar.</span></a>
       <a class="atalho" href="#/checklists"><b>Checklists de ocorrência</b><span>Passo a passo para marcar durante o atendimento.</span></a>
       <a class="atalho" href="#/temas"><b>Temas mais consultados</b><span>O que a tropa mais pesquisa e onde faltam normas.</span></a>
@@ -178,9 +178,13 @@
   </section>
 </main>
 
-<footer class="rodape"><b>DOUTRINA OPERACIONAL - 34º BPM</b> · Material de uso interno · As respostas vêm apenas das normas do acervo e sempre trazem a referência.<br>Desenvolvido por <b>Arêdes, Asp 26</b></footer>
+<footer class="f34-rodape">
+  <div class="f34-links"><a href="https://apf-34bpm.github.io/doutrina-operacional/#/">📚 Doutrina Operacional</a><a href="https://pedrohenriquerodriguesaredes-prog.github.io/bizu-do-encarregado-34bpm/">⚖️ Bizu do Encarregado</a><a href="https://apf-34bpm.github.io/">🚔 Sistema APF</a><a href="https://34bpm.carrd.co/">🏠 34º BPM</a><a href="#/admin">🔧 Administração</a></div>
+  <b>DOUTRINA OPERACIONAL - 34º BPM</b> · Material de uso interno · As respostas vêm apenas das normas do acervo e sempre trazem a referência.<br>Desenvolvido por <b>Arêdes, Asp 26</b>
+</footer>
 <div class="toast" id="toast"></div>
 
+<script src="ferramentas.js"></script>
 <script src="vendor/minisearch.js"></script>
 <script src="conteudo.js"></script>
 <script src="icones.js"></script>

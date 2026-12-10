@@ -103,6 +103,7 @@ function rota() {
   const id = mapa[v] || 'inicio';
   $$('.vista').forEach(s => s.classList.toggle('ativa', s.id === 'v-' + id));
   $$('#nav a').forEach(a => a.classList.toggle('ativo', a.dataset.v === id));
+  if (window.F34) F34.marcarBarra(['inicio', 'busca', 'preturno', 'checklists'].includes(id) ? id : 'mais');
   ({ inicio, busca: () => telaBusca(p), preturno: () => telaPreturno(p), folder: () => telaFolder(p), checklists: telaChecklists, temas: telaTemas, favoritos: telaFavoritos, acervo: telaAcervo, pdf: () => telaPdf(p), admin: telaAdmin })[id]();
   if (id !== 'busca') scrollTo(0, 0);
 }
@@ -889,5 +890,21 @@ async function telaAdmin() {
 /* ---------------- Offline ---------------- */
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
+/* ---------------- Barra inferior no celular (Ferramentas 34º BPM) ---------------- */
+if (window.F34) {
+  const ir = h => () => { location.hash = h; };
+  F34.barra([
+    { id: 'inicio', ic: '🏠', txt: 'Início', clique: ir('#/') },
+    { id: 'busca', ic: '🔍', txt: 'Pesquisar', clique: ir('#/busca') },
+    { id: 'preturno', ic: '📋', txt: 'Pré-Turno', clique: ir('#/preturno') },
+    { id: 'checklists', ic: '✅', txt: 'Checklists', clique: ir('#/checklists') },
+    { id: 'mais', ic: '☰', txt: 'Mais', clique: () => F34.folha('Mais opções', [
+      { ic: '📰', txt: 'Criar folder', desc: 'Panfleto para operações e eventos', clique: ir('#/folder') },
+      { ic: '⭐', txt: 'Favoritos', desc: 'Respostas salvas neste aparelho', clique: ir('#/favoritos') },
+      { ic: '📚', txt: 'Acervo e vigência', desc: 'Todas as normas, com selo de vigência', clique: ir('#/acervo') },
+      { ic: '📊', txt: 'Temas mais consultados', clique: ir('#/temas') },
+      { ic: '🔧', txt: 'Administração', clique: ir('#/admin') },
+      { ic: '🧰', txt: 'Outras ferramentas do 34º BPM', clique: () => F34.abrirFerramentas() }]) }]);
+}
 inicio(); rota();
 })();

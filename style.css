@@ -264,3 +264,45 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px 80px}
 .fd-cena svg{width:100%;height:auto;display:block}
 .fd-paleta .cenas{grid-template-columns:repeat(2,1fr)}
 .fd-paleta .cenas svg{width:100%;height:auto}
+
+/* ===== Ferramentas 34º BPM: cabeçalho, celular e modo escuro ===== */
+:root{--f34-acento:var(--marinho);--f34-card:#fff;--f34-txt:var(--tinta);--f34-borda:var(--linha);--f34-muted:var(--cinza);--f34-forte:var(--marinho);--f34-barra-fundo:#11133F}
+.marca span{min-width:0}
+.marca .estado{display:block;font-style:normal;font-size:10.5px;color:#AEB0D6;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px;margin-top:1px}
+.nav a{padding:8px 10px}
+.topo .f34-btn-ferr{flex:none}
+.atalho b .nq{white-space:nowrap;font:inherit;color:inherit}
+.f34-rodape a{color:inherit}
+@media(max-width:760px){
+  .nav{display:none}
+  .topo-in{flex-wrap:nowrap}
+  .topo .f34-btn-ferr .bt-txt{display:none}
+  .topo .f34-btn-ferr{margin-left:auto}
+  .toast{bottom:calc(86px + env(safe-area-inset-bottom))}
+  main{padding-bottom:24px}
+}
+@media(max-width:1180px) and (min-width:761px){.topo .f34-btn-ferr .bt-txt{display:none}.nav a{padding:8px 7px;font-size:13.5px}.marca small{letter-spacing:.5px}}
+@media(max-width:900px) and (min-width:761px){.marca small{display:none}}
+@media (prefers-color-scheme: dark){
+  :root{--f34-acento:#C9B37E;--f34-card:#181A2E;--f34-txt:#ECEBF4;--f34-borda:#2E3152;--f34-muted:#A4A5BE;--f34-forte:#E7D9B5}
+  body{background:#0E0F1F;color:#ECEBF4}
+  a{color:#AEB6FF}
+  .atalho,.result,.resposta,.card,.lista-doc,.visor,.aviso,.ia-card{background:#181A2E;color:#ECEBF4}
+  .atalho span,.cab p,.card .ref,.fonte,.pag,.dica,.carregando,.rank li,.form label{color:#A4A5BE}
+  .atalho b,.cab h2,.card h3,.resposta .pergunta,.result .doc b,.fonte b,.conversa .entendi,.ia-ok{color:#C9CCFF}
+  .result .snip{color:#D4D4E2}
+  .trecho-chave{background:#23253F;color:#D4D4E2}
+  .barra-busca{background:#0E0F1F}
+  .busca input{color:#1C1C22}
+  .filtro,.filtros select,.acoes button,.acoes a.btn,.busca-acervo,.form input,.form select,.form textarea{background:#23253F;color:#ECEBF4;border-color:#2E3152}
+  .filtro.on{background:#3C42A8;border-color:#3C42A8;color:#fff}
+  .acoes .prim{background:#3C42A8;border-color:#3C42A8}
+  .lista-doc .item,.rank li,.fonte{border-color:#2E3152}
+  .btn-g.c{background:#23253F;color:#ECEBF4}
+  .prog,.barra,.ia-barra{background:#23253F}
+  .ia-ok{background:#23253F}
+  .palco{background:#2A2C44}
+  .selo.vig{background:#15301a;color:#bfe8c3}.selo.est{background:#2f2a1a;color:#e9d9a8}.selo.rev{background:#3d1717;color:#ffc9c9}.selo.tipo{background:#23253F;color:#C9CCFF}
+  /* folhas A4 e folders continuam claras (impressão e exportação) */
+  .a4,.fd,.fd-paleta{--creme:#F4F2EC;--creme2:#E8E6DE;--tinta:#1C1C22;--cinza:#5C5D68;--linha:#DCD8CC;color:#1d1d24}
+}
