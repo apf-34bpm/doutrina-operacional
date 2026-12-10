@@ -371,7 +371,7 @@ function telaTemas() {
   const dias = []; for (let i = per - 1; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5); dias.push(d.toISOString().slice(0, 10)); }
   const cnt = Object.fromEntries(dias.map(d => [d, 0])); H.forEach(h => { const d = new Date(h.t).toISOString().slice(0, 10); if (d in cnt) cnt[d]++; });
   const vals = dias.map(d => cnt[d]); const mx = Math.max(1, ...vals); const W = 600, Hh = 150, bw = W / vals.length;
-  $('#grafico').innerHTML = `<svg viewBox="0 0 ${W} ${Hh + 20}" role="img" aria-label="Consultas por dia">${vals.map((v, i) => `<rect x="${i * bw + 1}" y="${Hh - v / mx * Hh}" width="${Math.max(1, bw - 2)}" height="${v / mx * Hh}" rx="2" fill="${i === vals.length - 1 ? '#B8202A' : '#1B1D5C'}"><title>${dias[i].split('-').reverse().join('/')}: ${v}</title></rect>`).join('')}
+  $('#grafico').innerHTML = `<svg viewBox="0 0 ${W} ${Hh + 20}" role="img" aria-label="Consultas por dia">${vals.map((v, i) => `<rect x="${i * bw + 1}" y="${Hh - v / mx * Hh}" width="${Math.max(1, bw - 2)}" height="${v / mx * Hh}" rx="2" fill="${i === vals.length - 1 ? '#A08F63' : '#373435'}"><title>${dias[i].split('-').reverse().join('/')}: ${v}</title></rect>`).join('')}
     <text x="0" y="${Hh + 16}" font-size="12" fill="#5C5D68">${dias[0].split('-').reverse().slice(0, 2).join('/')}</text><text x="${W}" y="${Hh + 16}" font-size="12" fill="#5C5D68" text-anchor="end">hoje</text></svg>
     <p class="ref">${H.length} consulta(s) no período.</p>`;
   const sem = {}; H.filter(h => !h.ok).forEach(h => sem[h.q] = (sem[h.q] || 0) + 1);

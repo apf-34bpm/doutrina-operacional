@@ -3,7 +3,7 @@
   let uid = 0;
   const P = {
     pele: ['#E8BE97', '#C9906A', '#8D5A3B'], cabelo: ['#2A1E17', '#5B3A23', '#111111', '#7A4B2A'],
-    caqui: '#A08F63', caquiEsc: '#7E6F48', preto: '#1F1E20', preto2: '#2E2C2F', verm: '#B8202A', azul: '#2F6FB5', branco: '#FBFBF8'
+    caqui: '#A08F63', caquiEsc: '#7E6F48', preto: '#1F1E20', preto2: '#2E2C2F', verm: '#AB2328', azul: '#2F6FB5', branco: '#FBFBF8'
   };
   const sombra = (x, y, rx = 26) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="5" fill="#000" opacity=".18"/>`;
   const rosto = (pele, cabelo, cab = 'curto', olhar = 1) => `
@@ -89,8 +89,8 @@
     <path d="M25 -74 v24 M12 -62 h26 M97 -74 v24 M84 -62 h26" stroke="#FBFBF8" stroke-width="2"/><rect x="-4" y="-2" width="128" height="4" fill="#B9A989"/></g>`;
   const arvore = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-4" y="-40" width="8" height="40" fill="#7A5230"/><circle cx="0" cy="-58" r="24" fill="#5E9B5A"/><circle cx="-14" cy="-48" r="15" fill="#6FAE69"/><circle cx="14" cy="-50" r="16" fill="#4F8A4C"/></g>`;
   const cone = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="1" rx="16" ry="3.5" fill="#000" opacity=".2"/><rect x="-15" y="-5" width="30" height="5" rx="1.5" fill="#222"/><path d="M-11 -5 L-3 -44 h6 L11 -5 z" fill="#F07A2A"/><path d="M-8 -18 h16 l-1.5 -7 h-13 z M-5 -31 h10 l-1 -6 h-8 z" fill="#FBFBF8"/><path d="M1 -44 L9 -5 h2 L3 -44 z" fill="#000" opacity=".12"/></g>`;
-  const balao = (x, y, w0, txt, cor = '#1B1D5C', ponta = 'esq') => { const w = Math.max(w0, txt.length * 6.6 + 22); return `<g transform="translate(${x} ${y})"><rect x="0" y="0" width="${w}" height="26" rx="9" fill="#FBFBF8" stroke="${cor}" stroke-width="2"/><path d="${ponta === 'esq' ? 'M14 25 l-3 9 l11 -9' : `M${w - 14} 25 l3 9 l-11 -9`}" fill="#FBFBF8" stroke="${cor}" stroke-width="2" stroke-linejoin="round"/><rect x="${ponta === 'esq' ? 10 : w - 24}" y="22" width="14" height="5" fill="#FBFBF8"/><text x="${w / 2}" y="17.5" font-family="Arial" font-weight="700" font-size="11" fill="${cor}" text-anchor="middle">${txt}</text></g>`; };
-  const etiqueta = (x, y, txt, cor = '#B8202A') => { const w = txt.length * 7.2 + 16; return `<g transform="translate(${x} ${y})"><rect width="${w}" height="22" rx="5" fill="${cor}"/><text x="${w / 2}" y="15" font-family="Arial" font-weight="800" font-size="11" fill="#FBFBF8" text-anchor="middle">${txt}</text></g>`; };
+  const balao = (x, y, w0, txt, cor = '#373435', ponta = 'esq') => { const w = Math.max(w0, txt.length * 6.6 + 22); return `<g transform="translate(${x} ${y})"><rect x="0" y="0" width="${w}" height="26" rx="9" fill="#FBFBF8" stroke="${cor}" stroke-width="2"/><path d="${ponta === 'esq' ? 'M14 25 l-3 9 l11 -9' : `M${w - 14} 25 l3 9 l-11 -9`}" fill="#FBFBF8" stroke="${cor}" stroke-width="2" stroke-linejoin="round"/><rect x="${ponta === 'esq' ? 10 : w - 24}" y="22" width="14" height="5" fill="#FBFBF8"/><text x="${w / 2}" y="17.5" font-family="Arial" font-weight="700" font-size="11" fill="${cor}" text-anchor="middle">${txt}</text></g>`; };
+  const etiqueta = (x, y, txt, cor = '#AB2328') => { const w = txt.length * 7.2 + 16; return `<g transform="translate(${x} ${y})"><rect width="${w}" height="22" rx="5" fill="${cor}"/><text x="${w / 2}" y="15" font-family="Arial" font-weight="800" font-size="11" fill="#FBFBF8" text-anchor="middle">${txt}</text></g>`; };
   // cenários
   const ceu = (a = '#9CC7EC', b = '#E7F1FA') => { const id = 'ceu' + (++uid); return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><linearGradient id="sombraCasa" x1="0" y1="0" x2="1" y2="0"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs><rect width="360" height="240" fill="url(#${id})"/>`; };
   const predios = (cor = '#C7D3E0') => `<path d="M0 150 v-50 h28 v-22 h30 v40 h22 v-58 h34 v48 h26 v-30 h30 v52 h24 v-66 h36 v58 h26 v-36 h30 v44 h22 v-30 h32 v70 z" fill="${cor}"/><g fill="#fff" opacity=".45">${Array.from({ length: 18 }, (_, i) => `<rect x="${86 + (i % 3) * 9}" y="${70 + Math.floor(i / 3) * 12}" width="5" height="7"/>`).slice(0, 12).join('')}${Array.from({ length: 12 }, (_, i) => `<rect x="${222 + (i % 3) * 10}" y="${60 + Math.floor(i / 3) * 12}" width="5" height="7"/>`).join('')}</g>`;
@@ -102,48 +102,48 @@
   window.CENAS = {
     surto: svg(ceu() + predios() + calcada(182) + ambulancia(186, 206, 0.98) +
       pessoa(62, 212, 0.95, { agitado: true, roupa: '#7C8E5A', calca: '#4B4B55', cabelo: 'curto', cabeloCor: P.cabelo[3] }) +
-      `<path d="M30 70 l-8 -6 M94 70 l8 -6 M62 58 v-9" stroke="#B8202A" stroke-width="3.5" stroke-linecap="round"/>` +
+      `<path d="M30 70 l-8 -6 M94 70 l8 -6 M62 58 v-9" stroke="#AB2328" stroke-width="3.5" stroke-linecap="round"/>` +
       policial(150, 214, 0.95, { pare: true }) +
-      `<path d="M86 228 h46" stroke="#1B1D5C" stroke-width="2.5" stroke-dasharray="5 4"/><path d="M86 228 l7 -4 v8 z M132 228 l-7 -4 v8 z" fill="#1B1D5C"/>` + etiqueta(78, 14, 'distância', '#1B1D5C'),
+      `<path d="M86 228 h46" stroke="#373435" stroke-width="2.5" stroke-dasharray="5 4"/><path d="M86 228 l7 -4 v8 z M132 228 l-7 -4 v8 z" fill="#373435"/>` + etiqueta(78, 14, 'distância', '#373435'),
       'Policial mantém distância segura de pessoa em crise enquanto a ambulância do SAMU chega'),
     vd1: svg(ceu('#A9CBE8', '#F3F0EA') + arvore(330, 186, 1.1) + casa(10, 186, 1.05) + calcada(186) +
       pessoa(186, 214, 0.95, { roupa: '#B5577A', calca: '#3A3F56', cabelo: 'longo', cabeloCor: P.cabelo[1], pele: P.pele[0], olhar: 1 }) +
-      policial(252, 216, 0.98, { olhar: -1 }) + `<path d="M200 46 q-9 -10 -16 -3 q-6 7 16 20 q22 -13 16 -20 q-7 -7 -16 3 z" fill="#B8202A"/>` + etiqueta(270, 30, 'LIGUE 190'),
+      policial(252, 216, 0.98, { olhar: -1 }) + `<path d="M200 46 q-9 -10 -16 -3 q-6 7 16 20 q22 -13 16 -20 q-7 -7 -16 3 z" fill="#AB2328"/>` + etiqueta(270, 30, 'LIGUE 190'),
       'Policial acolhe mulher vítima de violência doméstica em frente à casa'),
     vd2: svg(ceu('#B4D2EC', '#F4F1EA') + casa(150, 190, 1.1) + arvore(40, 190, 0.9) + calcada(190) +
       policial(104, 218, 0.95) + pessoa(222, 218, 0.9, { roupa: '#B5577A', cabelo: 'longo', cabeloCor: P.cabelo[0], pele: P.pele[1] }) +
-      `<g transform="translate(310 46)"><circle r="24" fill="#FBFBF8" stroke="#1B1D5C" stroke-width="4"/><path d="M0 -12 v12 l9 6" stroke="#1B1D5C" stroke-width="3.5" stroke-linecap="round" fill="none"/></g>` + etiqueta(288, 76, '72 h', '#1B1D5C'),
+      `<g transform="translate(310 46)"><circle r="24" fill="#FBFBF8" stroke="#373435" stroke-width="4"/><path d="M0 -12 v12 l9 6" stroke="#373435" stroke-width="3.5" stroke-linecap="round" fill="none"/></g>` + etiqueta(288, 76, '72 h', '#373435'),
       'Policial retorna à casa da vítima para a visita tranquilizadora em até 72 horas'),
     crianca: svg(interior('#EAF0E6') + `<rect x="236" y="56" width="90" height="66" rx="4" fill="#CFE3F5" stroke="#FBFBF8" stroke-width="5"/><path d="M281 56 v66 M236 89 h90" stroke="#FBFBF8" stroke-width="3"/>` +
       policial(150, 216, 0.9, { fem: true, pele: P.pele[1] }) +
-      crianca(206, 216, 1, { pele: P.pele[0], olhar: -1 }) + `<path d="M178 70 q-8 -9 -14 -3 q-5 6 14 18 q19 -12 14 -18 q-6 -6 -14 3 z" fill="#B8202A"/>` + balao(30, 60, 96, 'Pode falar, tô aqui'),
+      crianca(206, 216, 1, { pele: P.pele[0], olhar: -1 }) + `<path d="M178 70 q-8 -9 -14 -3 q-5 6 14 18 q19 -12 14 -18 q-6 -6 -14 3 z" fill="#AB2328"/>` + balao(30, 60, 96, 'Pode falar, tô aqui'),
       'Policial feminina acolhe uma criança em local reservado'),
     fundada: svg(ceu() + predios('#CBD5E1') + calcada(186) + policial(112, 214, 0.98, { olhar: 1 }) +
       pessoa(206, 214, 0.95, { roupa: '#4F6D7A', calca: '#2F3542', mochila: true, cabeloCor: P.cabelo[2], pele: P.pele[2], olhar: -1 }) +
-      `<g transform="translate(300 74)"><circle r="20" fill="#FBFBF8" fill-opacity=".6" stroke="#1B1D5C" stroke-width="6"/><path d="M14 14 l18 18" stroke="#1B1D5C" stroke-width="8" stroke-linecap="round"/></g>` + balao(20, 40, 126, 'Qual o motivo concreto?'),
+      `<g transform="translate(300 74)"><circle r="20" fill="#FBFBF8" fill-opacity=".6" stroke="#373435" stroke-width="6"/><path d="M14 14 l18 18" stroke="#373435" stroke-width="8" stroke-linecap="round"/></g>` + balao(20, 40, 126, 'Qual o motivo concreto?'),
       'Policial avalia o motivo concreto antes de revistar um suspeito com mochila'),
     celular: svg(ceu('#A9C8E6', '#EEF2F7') + predios('#CED7E2') + calcada(186) + pessoa(70, 214, 0.95, { roupa: '#4E7D5B', celular: true, cabeloCor: P.cabelo[1] }) + policial(128, 216, 0.95) +
-      `<g transform="translate(206 42)"><rect width="74" height="136" rx="12" fill="#111"/><rect x="6" y="12" width="62" height="110" rx="4" fill="#DCEAF7"/><rect x="25" y="52" width="24" height="20" rx="3" fill="#1B1D5C"/><path d="M29 52 v-6 a8 8 0 0 1 16 0 v6" stroke="#1B1D5C" stroke-width="4" fill="none"/><text x="37" y="96" font-family="Arial" font-weight="700" font-size="8" fill="#1B1D5C" text-anchor="middle">BLOQUEADO</text></g>` +
-      `<g transform="translate(316 96)"><path d="M0 34 q-22 -28 0 -50 q22 22 0 50 z" fill="#B8202A"/><circle cx="0" cy="-1" r="7" fill="#FBFBF8"/></g>`,
+      `<g transform="translate(206 42)"><rect width="74" height="136" rx="12" fill="#111"/><rect x="6" y="12" width="62" height="110" rx="4" fill="#DCEAF7"/><rect x="25" y="52" width="24" height="20" rx="3" fill="#373435"/><path d="M29 52 v-6 a8 8 0 0 1 16 0 v6" stroke="#373435" stroke-width="4" fill="none"/><text x="37" y="96" font-family="Arial" font-weight="700" font-size="8" fill="#373435" text-anchor="middle">BLOQUEADO</text></g>` +
+      `<g transform="translate(316 96)"><path d="M0 34 q-22 -28 0 -50 q22 22 0 50 z" fill="#AB2328"/><circle cx="0" cy="-1" r="7" fill="#FBFBF8"/></g>`,
       'Celular roubado bloqueado e localizado com ajuda da Polícia Militar'),
     linha: svg(ceu('#8FC0EA', '#E9F3FB') + arvore(330, 196, 1) + calcada(196, '#CFE0B8') + crianca(84, 222, 1.05, { olhar: 1 }) +
-      `<path d="M108 150 Q200 70 262 60" stroke="#333" stroke-width="1.6" fill="none"/><g transform="translate(262 60) rotate(10)"><path d="M0 -28 l24 26 l-24 34 l-24 -34 z" fill="#B8202A"/><path d="M-24 -2 h48 M0 -28 v60" stroke="#FBFBF8" stroke-width="2"/><path d="M0 32 q-6 14 4 24 q-8 8 0 18" stroke="#B8202A" stroke-width="2" fill="none"/></g>` +
-      `<g transform="translate(184 100)"><circle r="18" fill="#FBFBF8" fill-opacity=".85" stroke="#B8202A" stroke-width="5"/><path d="M-12 -12 l24 24" stroke="#B8202A" stroke-width="5"/></g>` + policial(150, 226, 0.88, { olhar: -1 }) + etiqueta(222, 168, 'CEROL É PROIBIDO'),
+      `<path d="M108 150 Q200 70 262 60" stroke="#333" stroke-width="1.6" fill="none"/><g transform="translate(262 60) rotate(10)"><path d="M0 -28 l24 26 l-24 34 l-24 -34 z" fill="#AB2328"/><path d="M-24 -2 h48 M0 -28 v60" stroke="#FBFBF8" stroke-width="2"/><path d="M0 32 q-6 14 4 24 q-8 8 0 18" stroke="#AB2328" stroke-width="2" fill="none"/></g>` +
+      `<g transform="translate(184 100)"><circle r="18" fill="#FBFBF8" fill-opacity=".85" stroke="#AB2328" stroke-width="5"/><path d="M-12 -12 l24 24" stroke="#AB2328" stroke-width="5"/></g>` + policial(150, 226, 0.88, { olhar: -1 }) + etiqueta(222, 168, 'CEROL É PROIBIDO'),
       'Policial orienta criança soltando pipa: linha com cerol é proibida'),
-    migrantes: svg(ceu() + predios() + calcada(186) + `<g transform="translate(64 74)"><circle r="40" fill="#CFE3F5" stroke="#1B1D5C" stroke-width="4"/><path d="M-40 0 h80 M0 -40 q-26 40 0 80 M0 -40 q26 40 0 80 M-34 -20 h68 M-34 20 h68" stroke="#1B1D5C" stroke-width="2.5" fill="none"/></g>` +
-      pessoa(186, 214, 0.95, { roupa: '#C07A2E', mala: true, pele: P.pele[2], cabeloCor: P.cabelo[2], olhar: 1 }) + policial(276, 216, 0.95, { olhar: -1 }) + balao(176, 30, 98, 'Bem-vindo', '#1B1D5C', 'dir'),
+    migrantes: svg(ceu() + predios() + calcada(186) + `<g transform="translate(64 74)"><circle r="40" fill="#CFE3F5" stroke="#373435" stroke-width="4"/><path d="M-40 0 h80 M0 -40 q-26 40 0 80 M0 -40 q26 40 0 80 M-34 -20 h68 M-34 20 h68" stroke="#373435" stroke-width="2.5" fill="none"/></g>` +
+      pessoa(186, 214, 0.95, { roupa: '#C07A2E', mala: true, pele: P.pele[2], cabeloCor: P.cabelo[2], olhar: 1 }) + policial(276, 216, 0.95, { olhar: -1 }) + balao(176, 30, 98, 'Bem-vindo', '#373435', 'dir'),
       'Policial atende com respeito uma pessoa migrante com mala'),
     ciber: svg(interior('#E7E3EE') + `<rect x="40" y="120" width="290" height="10" fill="#7A5A3A"/><rect x="60" y="130" width="10" height="46" fill="#6B4E32"/><rect x="300" y="130" width="10" height="46" fill="#6B4E32"/>` +
-      `<g transform="translate(166 30)"><rect width="150" height="92" rx="6" fill="#222"/><rect x="7" y="7" width="136" height="72" rx="3" fill="#FFF3E2"/><path d="M75 18 l26 46 h-52 z" fill="#B8202A"/><rect x="73" y="34" width="4" height="16" fill="#FBFBF8"/><rect x="73" y="53" width="4" height="4" fill="#FBFBF8"/><rect x="60" y="92" width="30" height="8" fill="#333"/></g>` +
+      `<g transform="translate(166 30)"><rect width="150" height="92" rx="6" fill="#222"/><rect x="7" y="7" width="136" height="72" rx="3" fill="#FFF3E2"/><path d="M75 18 l26 46 h-52 z" fill="#AB2328"/><rect x="73" y="34" width="4" height="16" fill="#FBFBF8"/><rect x="73" y="53" width="4" height="4" fill="#FBFBF8"/><rect x="60" y="92" width="30" height="8" fill="#333"/></g>` +
       pessoa(92, 214, 0.95, { roupa: '#6B5CA5', celular: true, cabelo: 'longo', cabeloCor: P.cabelo[3], pele: P.pele[0] }) + etiqueta(286, 128, 'PIX', '#2F9E92') + etiqueta(170, 140, 'GOLPE!'),
       'Alerta de golpe pela internet e pelo Pix'),
     advogado: svg(ceu() + predios() + calcada(186) + viatura(10, 214, 0.72) + policial(176, 216, 0.95, { olhar: 1 }) +
-      pessoa(250, 216, 0.95, { roupa: '#2E2E3A', calca: '#23232D', maleta: true, tenis: '#2A1C12', cabeloCor: P.cabelo[2], olhar: -1 }) + balao(214, 32, 112, 'Carteira da OAB', '#1B1D5C', 'dir'),
+      pessoa(250, 216, 0.95, { roupa: '#2E2E3A', calca: '#23232D', maleta: true, tenis: '#2A1C12', cabeloCor: P.cabelo[2], olhar: -1 }) + balao(214, 32, 112, 'Carteira da OAB', '#373435', 'dir'),
       'Advogado se identifica com a carteira da OAB ao policial'),
     blitz: svg(ceu('#94BFE6', '#EDF3F9') + predios('#C9D4E0') + rua() + viatura(6, 220, 0.86) + cone(176, 226) + cone(212, 230) + cone(248, 234) +
       carro(250, 214, 0.62, '#3E5C7E') + policial(214, 196, 0.9, { pare: true, olhar: 1 }),
       'Blitz com viatura, cones e policial dando ordem de parada a um carro'),
-    cannabis: svg(interior('#E9E6DC') + `<g transform="translate(120 34)"><rect width="124" height="150" rx="8" fill="#FBFBF8" stroke="#1B1D5C" stroke-width="4"/><rect x="38" y="-8" width="48" height="16" rx="5" fill="#1B1D5C"/><path d="M18 44 h88 M18 66 h88 M18 88 h60" stroke="#C9C2B0" stroke-width="6" stroke-linecap="round"/></g>` +
+    cannabis: svg(interior('#E9E6DC') + `<g transform="translate(120 34)"><rect width="124" height="150" rx="8" fill="#FBFBF8" stroke="#373435" stroke-width="4"/><rect x="38" y="-8" width="48" height="16" rx="5" fill="#373435"/><path d="M18 44 h88 M18 66 h88 M18 88 h60" stroke="#C9C2B0" stroke-width="6" stroke-linecap="round"/></g>` +
       etiqueta(134, 140, 'I 04.500') + policial(310, 216, 0.95, { olhar: -1 }),
       'Registro da natureza correta no REDS'),
     seguranca: svg(ceu() + predios() + rua() + viatura(150, 220, 0.92) + policial(96, 214, 1, { olhar: 1 }) +
