@@ -903,7 +903,7 @@ if (window.F34) {
       { ic: '⭐', txt: 'Favoritos', desc: 'Respostas salvas neste aparelho', clique: ir('#/favoritos') },
       { ic: '📚', txt: 'Acervo e vigência', desc: 'Todas as normas, com selo de vigência', clique: ir('#/acervo') },
       { ic: '📊', txt: 'Temas mais consultados', clique: ir('#/temas') },
-      { ic: '⚖️', txt: 'Dúvida de procedimento?', desc: 'SAD, PCD, IPM, PAV: abra o Bizu do Encarregado', clique: () => { location.href = 'https://pedrohenriquerodriguesaredes-prog.github.io/bizu-do-encarregado-34bpm/#duvidas'; } },
+      { ic: '⚖️', txt: 'Dúvida de procedimento?', desc: 'SAD, PCD, IPM, PAV: abra o Bizu do Encarregado', clique: () => { location.href = 'https://apf-34bpm.github.io/bizu-do-encarregado/#duvidas'; } },
       { ic: '♿', txt: 'Acessibilidade', desc: 'Letra maior, alto contraste e leitura em voz', clique: () => F34.abrirAcess() },
       { ic: '🧭', txt: 'Tour de apresentação', clique: () => F34._tour && F34._tour(true) },
       { ic: '🔧', txt: 'Administração', clique: ir('#/admin') },
