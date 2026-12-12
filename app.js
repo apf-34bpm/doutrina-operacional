@@ -873,7 +873,15 @@ async function telaAdmin() {
     if (!pdfjs) { pdfjs = await import('./vendor/pdf.min.mjs'); pdfjs.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.mjs'; }
     const buf = await arq.arrayBuffer(); const doc = await pdfjs.getDocument({ data: buf.slice(0) }).promise; const pages = [];
     for (let i = 1; i <= doc.numPages; i++) { const tc = await (await doc.getPage(i)).getTextContent(); pages.push(tc.items.map(x => x.str).join(' ')); }
-    if (!pages.join('').trim()) { toast('PDF sem texto (imagem escaneada) – não é possível indexar'); return; }
+    if (!pages.join('').trim()) {
+      try {
+        if (!window.F34Leitor) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../leitor.js'; s.onload = ok; s.onerror = () => no(new Error('leitor indisponível')); document.head.appendChild(s); });
+        const r = await window.F34Leitor.ler([arq], { ocr: true, imagens: false, maxPaginas: 80, progresso: m => toast(m) });
+        if (!r.textos.join('').trim()) throw new Error('nenhum texto reconhecido');
+        pages.length = 0; r.textos.forEach(t => pages.push(window.F34Leitor.limpar(t)));
+        toast('PDF escaneado lido no aparelho (' + pages.length + ' páginas). Confira a busca.');
+      } catch (e) { toast('PDF escaneado: não foi possível ler o texto (' + (e.message || e) + ')'); return; }
+    }
     const n = (ATUALIZACAO.docs || []).length + locais.length + 1;
     const item = { k: 'x' + String(n).padStart(3, '0'), n: nome, t: $('#ad-tipo').value, a: +$('#ad-ano').value || null, pages, blob: new Blob([buf], { type: 'application/pdf' }) };
     await idb.por(item); worker.postMessage({ tipo: 'extras', lista: [{ ...item, local: true, pdf: true }] }); toast('Norma adicionada à busca deste aparelho'); telaAdmin();
