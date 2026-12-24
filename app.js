@@ -939,7 +939,13 @@ async function telaAdmin() {
 }
 
 /* ---------------- Offline ---------------- */
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  // versão nova instalada: recarrega uma vez para o usuário já usar a atualização (a pesquisa aberta é mantida)
+  const tinha = !!navigator.serviceWorker.controller; let recarregou = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && !recarregou) { recarregou = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {}); });
+}
 
 /* ---------------- Barra inferior no celular (Ferramentas 34º BPM) ---------------- */
 if (window.F34) {
