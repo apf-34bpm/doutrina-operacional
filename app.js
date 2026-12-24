@@ -47,7 +47,7 @@ function iaIniciar() {
   };
   IA.w.postMessage({ tipo: 'iniciar', base: new URL('.', location.href).href });
 }
-const iaPedir = (msg) => new Promise(r => { const id = ++IA.seq; IA.pedidos.set(id, r); IA.w.postMessage({ ...msg, id }); setTimeout(() => { if (IA.pedidos.has(id)) { IA.pedidos.delete(id); r(null); } }, 20000); });
+const iaPedir = (msg) => !IA.w ? Promise.resolve(null) : new Promise(r => { const id = ++IA.seq; IA.pedidos.set(id, r); IA.w.postMessage({ ...msg, id }); setTimeout(() => { if (IA.pedidos.has(id)) { IA.pedidos.delete(id); r(null); } }, 20000); });
 function iaCartao() {
   const el = $('#ia-cartao'); if (!el) return;
   if (IA.pronta) { el.innerHTML = `<div class="ia-ok">🧠 <b>Busca inteligente ativa</b> · a IA entende o sentido da pergunta, mesmo com palavras diferentes das usadas na norma. Funciona sem internet.</div>`; return; }
@@ -142,9 +142,40 @@ $$('[data-mic]').forEach(b => {
 const TIPOS = ['Instrução', 'MTP', 'POP', 'Memorando', 'Nota Técnica', 'Diretriz', 'Manual', 'Norma/Documento oficial', 'Material de estudo'];
 let registrarPendente = true, ultimo = null;
 
+/* palavras escritas errado: compara pelo som (s/ss/ç/z/x, c/qu/k, h mudo, letra dobrada, u/o e i/e no fim) e tolera 1–2 letras trocadas */
+function somP(w) { return w.replace(/ch/g, 'x').replace(/qu/g, 'k').replace(/c(?=[ei])/g, 's').replace(/ç/g, 's').replace(/[zx]/g, 's').replace(/h/g, '').replace(/y/g, 'i').replace(/k/g, 'c').replace(/u$/, 'o').replace(/i$/, 'e').replace(/(.)\1/g, '$1'); }
+function perto(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return false;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let menor = i;
+    for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); menor = Math.min(menor, cur[j]); }
+    if (menor > max) return false; prev = cur;
+  }
+  return prev[b.length] <= max;
+}
+let VOCAB = null;
+function vocab() {
+  if (VOCAB) return VOCAB;
+  const txt = [Object.keys(C.sinonimos).join(' '), Object.values(C.sinonimos).join(' '), ...C.temas.map(t => t.titulo + ' ' + t.palavras), ...C.faq.map(f => f.chaves + ' ' + f.p)].join(' ');
+  VOCAB = [...new Set(normTxt(txt).split(/[^a-z0-9]+/).filter(w => w.length >= 5))].map(w => [w, somP(w)]);
+  return VOCAB;
+}
+function corrigir(q) {
+  const V = vocab(), conhecidas = new Set(V.map(v => v[0])), fix = [];
+  for (const w of normTxt(q).split(/[^a-z0-9]+/)) {
+    if (w.length < 5 || conhecidas.has(w)) continue;
+    if (V.some(([v]) => v.length >= 5 && (w.startsWith(v.slice(0, Math.max(5, v.length - 2))) || v.startsWith(w)))) continue; // variação de palavra conhecida
+    const sw = somP(w), max = w.length >= 8 ? 2 : 1;
+    const ach = V.find(([v, sv]) => v[0] === w[0] && perto(sw, sv, max));
+    if (ach) fix.push(ach[0]);
+  }
+  return fix;
+}
 function expansao(q) {
-  const n = ' ' + normTxt(q).replace(/[^a-z0-9 ]/g, ' ') + ' ';
-  const ex = [];
+  const fix = corrigir(q);
+  const n = ' ' + normTxt(q + ' ' + fix.join(' ')).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ') + ' ';
+  const ex = fix.slice();
   const pal = n.split(' ').filter(w => w.length > 3);
   for (const [k, v] of Object.entries(C.sinonimos)) {
     const nk = normTxt(k);
@@ -152,6 +183,17 @@ function expansao(q) {
     if (n.includes(' ' + nk + ' ') || (!nk.includes(' ') && nk.length >= 5 && pal.some(w => w.slice(0, 4) === nk.slice(0, 4) && (w.startsWith(nk.slice(0, nk.length - 1)) || nk.startsWith(w.slice(0, w.length - 2)) || w.slice(0, 5) === nk.slice(0, 5))))) ex.push(v);
   }
   return ex;
+}
+/* tema entendido pelas palavras (gíria/sinônimo), para quando a IA do aparelho ainda não carregou */
+function temaPorPalavras(q, ex) {
+  const qs = new Set(normTxt(q + ' ' + ex.join(' ')).split(/[^a-z0-9]+/).filter(w => w.length > 3));
+  let best = null, bs = 0, seg = 0;
+  for (const t of C.temas) {
+    const ks = new Set(normTxt(t.palavras + ' ' + t.titulo).split(/[^a-z0-9]+/).filter(w => w.length > 3 && !['pessoa', 'policial', 'abordagem', 'atendimento', 'segurança', 'veiculo', 'violencia', 'registro'].includes(w)));
+    const s = [...qs].filter(w => ks.has(w)).length;
+    if (s > bs) { seg = bs; bs = s; best = t; } else if (s > seg) seg = s;
+  }
+  return bs >= 2 && bs > seg ? best : null;
 }
 function faqMatch(q) {
   const qs = new Set(normTxt(q).split(/[^a-z0-9]+/).filter(w => w.length > 2));
@@ -207,6 +249,7 @@ async function telaBusca(p) {
     const s = await iaPedir({ tipo: 'buscar', q, k: 200 }); if (s) sem = s.top;
     if (intTema && !t0) ex.push(intTema.palavras);
   }
+  if (!intTema && !t0 && ex.length) intTema = temaPorPalavras(q, ex);
   const r = await buscarW({ q, expandir: ex, tipoDoc: tipo, sem, lim: sem ? IA.lim : null, pref: intTema ? intTema.ref.map(x => x.k) : [] });
   if (vez !== buscaVez) return;
   const faq = !tipo ? faqMatch(q) : null;
@@ -255,7 +298,7 @@ async function cartaoIntencao(q, t) {
   const refs = t.ref.map(x => { const d = porK[x.k]; if (!d) return ''; const pg = String(x.p).split(/[-,\s]/)[0]; const l = linkPdf(d.k, +pg || 1, q); return `${selo(d)} ${l ? `<a href="${l}">` : ''}${esc(d.n)}${x.p ? ' – p. ' + esc(String(x.p)) : ''}${l ? '</a>' : ''}`; }).filter(Boolean).join('<br>');
   const zap = textoZap(q, ord.map(x => x.txt), t.ref.map(x => porK[x.k] ? refTxt({ k: x.k, p: x.p }) : '').filter(Boolean));
   const ck = C.checklists.find(c => c.id === 'ck-' + t.id || (c.ref && t.ref.some(r => r.k === c.ref)));
-  return `<div class="resposta conversa" data-f34-bloco><h3>Resposta <span class="selo-ia">🧠 IA</span>${window.F34 ? ' ' + F34.botaoLer('') : ''}</h3>
+  return `<div class="resposta conversa" data-f34-bloco><h3>Resposta ${r ? '<span class="selo-ia">🧠 IA</span>' : ''}${window.F34 ? ' ' + F34.botaoLer('') : ''}</h3>
     <div class="entendi">Entendi. Sua dúvida é sobre <b>${esc(t.titulo)}</b>. Veja o que a norma determina:</div>
     <ul class="pontos">${ord.map(x => `<li>${x.html}</li>`).join('')}</ul>
     <div class="fonte">📄 <b>Fonte:</b> ${esc(t.norma)}<br>${refs}</div>
