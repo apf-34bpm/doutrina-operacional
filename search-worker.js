@@ -17,6 +17,31 @@ function norm(t) {
 }
 const tokenize = s => s.split(/[\s\-\/.,;:()"“”'’!?ºª°§]+/);
 
+/* palavras do acervo, para corrigir o que foi digitado errado (ameasa → ameaça, perceguição → perseguição) */
+const VOC = new Map();
+function somP(w) { return w.replace(/ch/g, 'x').replace(/qu/g, 'k').replace(/c(?=[ei])/g, 's').replace(/[zx]/g, 's').replace(/h/g, '').replace(/y/g, 'i').replace(/k/g, 'c').replace(/u$/, 'o').replace(/i$/, 'e').replace(/(.)\1/g, '$1'); }
+function perto(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return false;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let menor = i;
+    for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); menor = Math.min(menor, cur[j]); }
+    if (menor > max) return false; prev = cur;
+  }
+  return prev[b.length] <= max;
+}
+const corrCache = new Map();
+function corrigir(t) {
+  if (corrCache.has(t)) return corrCache.get(t);
+  let melhor = null;
+  const n = VOC.get(t) || 0;
+  if (t.length >= 5 && n < 3) {
+    const st = somP(t), max = t.length >= 8 ? 2 : 1;
+    let bf = n ? n * 20 : 2;
+    for (const [v, f] of VOC) { if (f > bf && v[0] === t[0] && v !== t && Math.abs(v.length - t.length) <= max && perto(st, somP(v), max)) { melhor = v; bf = f; } }
+  }
+  corrCache.set(t, melhor); return melhor;
+}
 let docs = [], chunks = [], estado = { normas: false, estudo: false };
 const ms = new MiniSearch({
   fields: ['t'], storeFields: [], idField: 'id',
@@ -28,10 +53,12 @@ let excluidos = new Set();
 const pendExtras = [];  // documentos marcados como revogados
 
 function addChunks(list) {
+  corrCache.clear();
   const base = chunks.length;
   const items = [];
   for (let i = 0; i < list.length; i++) {
     const c = list[i]; chunks.push(c);
+    for (const w of tokenize(c[2])) { const t = norm(w); if (t && t.length >= 4) VOC.set(t, (VOC.get(t) || 0) + 1); }
     items.push({ id: base + i, t: c[2] });
   }
   ms.addAll(items);
@@ -91,6 +118,9 @@ function buscar({ q, expandir = [], tipoDoc: tipo = '', limite = 60, soNormas = 
       return boostDoc[c[0]] || 1;
     }
   };
+  // palavra rara ou inexistente no acervo e parecida com uma comum: busca pela palavra comum
+  const fixes = []; for (const t of new Set(tokenize(q).map(norm).filter(Boolean))) { const c = corrigir(t); if (c) fixes.push([t, c]); }
+  if (fixes.length) { const m = new Map(fixes); q = tokenize(q).map(w => { const t = norm(w); return t && m.has(t) ? m.get(t) : w; }).join(' '); }
   const termos = [...new Set(tokenize(q).map(norm).filter(Boolean))];
   if (!termos.length && !sem) return { termos, res: [] };
   const mapa = new Map();
@@ -129,7 +159,7 @@ function buscar({ q, expandir = [], tipoDoc: tipo = '', limite = 60, soNormas = 
   }
   if (prefSet.size) for (const r of res) if (prefSet.has(docs[r.d].k)) r.score *= 2.5;
   res = res.sort((a, b) => b.score - a.score).slice(0, limite);
-  return { termos, res };
+  return { termos, res, fixes };
 }
 
 onmessage = (e) => {

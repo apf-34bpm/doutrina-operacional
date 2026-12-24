@@ -401,7 +401,37 @@ temas: [
       I('Feedback','Relatar quais equipamentos protegem melhor e propor melhorias nos protocolos.')]},
     {t:'Atenção', i:[
       I('Desdobramentos','O Memorando ADO nº 62/2024 prevê checklist antes de assumir o serviço, o kit de APH Tático como equipamento de proteção e estudo de caso obrigatório em mortes ou lesões graves em serviço.')]}
-   ]}
+   ]},
+ { id:'rua', titulo:'Abordagem policial a pessoa em situação de rua', norma:'POP nº 1.03.054/2025 – EMPM', ref:[{k:'d219',p:'1-6'},{k:'d055',p:'110-112'}], icone:'🏚️',
+   palavras:'situação de rua morador de rua mendigo andarilho pedinte população de rua pertences abrigo improvisado centro pop pernoite ocupação espaço público calçada marquise',
+   secoes:[
+    {t:'Do objetivo', i:[
+      {r:'Finalidade', t:'Orientar a atuação em eventos com pessoa em situação de rua, com foco na **garantia dos direitos fundamentais** e no respeito à dignidade humana.'},
+      {r:'Abordagem não é busca pessoal', t:'Abordagem é qualquer contato do policial decorrente do serviço e **não depende de fundada suspeita**. A busca pessoal, sim.'},
+      {r:'Premissa', t:'Preservar a vida e a integridade física da pessoa em situação de rua, com **tratamento humanizado e não violento**.'},
+      {r:'Proibido', t:'É proibido o **recolhimento forçado de bens e pertences** e a **remoção ou transporte compulsório** da pessoa (STF, ADPF 976).'} ]},
+    {t:'Da abordagem', i:[
+      {r:'Segurança', t:'Primar pela segurança da equipe e ter cautela: há possibilidade de **surto por doença mental ou uso de drogas**.'},
+      {r:'Respeito', t:'Abordar a pessoa (vítima, autor ou suspeito) com respeito e profissionalismo. **Estar em situação de rua, por si só, não é motivo de suspeição.**'},
+      {r:'Comunicação', t:'Falar com clareza, pois pode haver dificuldade de compreensão, e **explicar o motivo e o desdobramento** da ação policial.'},
+      {r:'Encaminhamento', t:'Avaliar a vulnerabilidade e encaminhar aos órgãos de assistência social **quando houver interesse manifesto** da pessoa.'} ]},
+    {t:'Da busca pessoal', i:[
+      {r:'Quando', t:'Somente com **fundada suspeita** ou em flagrante de infração penal (MTP 02 e Memorando nº 30.102.2/22 – EMPM).'},
+      {r:'Abrigo improvisado', t:'O domicílio improvisado é **equiparado a moradia**: observar as regras de proteção do domicílio.'},
+      {r:'Cuidados', t:'Ter cuidado com os objetos pessoais e usar **luvas de procedimento** (biossegurança).'},
+      {r:'Registro', t:'Preferencialmente registrar a abordagem no REDS, com os elementos que a motivaram e as medidas adotadas.'} ]},
+    {t:'Quando é autor ou vítima', i:[
+      {r:'Autor', t:'Prender em flagrante seguindo os procedimentos legais e a DIAO. No REDS, marcar **"O envolvido é pessoa em situação de rua?" = sim** (aba Dados Pessoais, menu Envolvidos).',
+        s:['conferir a qualificação, pois pode não haver documento;','não apreendidos os pertences, indicar **depositário fiel** e o local de guarda.']},
+      {r:'Vítima ou solicitante', t:'**Priorizar o socorro**, evitar exposição desnecessária e marcar no REDS o Alvo do Evento **"Pessoa em Situação de Rua (0117)"**.',
+        s:['orientar sobre a rede de proteção;','violência contra a mulher: UPA, hospital de referência, delegacia especializada, Defensoria e Conselho Tutelar (menores);','homicídio tentado, latrocínio e crimes sexuais: NAVCV, se houver.']} ]},
+    {t:'Da ocupação do espaço público', i:[
+      {r:'Conflito de direitos', t:'Se a ocupação impedir direito de outra pessoa (garagem, acesso de clientes a comércio, brinquedos de praça):',
+        s:['realizar a abordagem;','sopesar os direitos em conflito;','explicar que a ocupação não pode impedir o direito de terceiros e determinar que **realoque seus pertences**;','havendo infração penal, adotar as medidas e registrar no REDS conforme a DIAO.']},
+      {r:'Apoio a prefeitura ou outro órgão', t:'Não recolher bens (salvo instrumento ou produto de crime), não remover a pessoa à força, garantir que nenhum agente faça apreensão sem respeito à dignidade e à legalidade, e dialogar.',
+        s:['registrar BOS **Y 10.008** (cobertura a prefeituras) ou **Y 10.999** (outros órgãos).']},
+      {r:'Encaminhamento social', t:'Se a pessoa deseja e precisa de apoio: orientar ao **Centro POP** ou serviço social do município e registrar BOS **A 01.000 – Assistência de pessoa indigente**.'} ]}
+   ]},
 ],
 
 
@@ -481,11 +511,21 @@ checklists: [
   'Envolvido confirmou aceitar o advogado',
   'Contato reservado permitido (ou motivo de segurança registrado)',
   'Advogado qualificado no REDS como defensor',
-  'Contato descrito no histórico']}
+  'Contato descrito no histórico']},
+ { id:'ck-rua', titulo:'Pessoa em situação de rua', ref:[{k:'d219',p:'2-6'}], itens:[
+  'Abordei com respeito: estar na rua não é motivo de suspeição','Considerei risco de surto ou uso de drogas (segurança da equipe)','Expliquei o motivo e o desdobramento da ação',
+  'Busca pessoal só com fundada suspeita ou flagrante, com luvas','Não recolhi pertences nem removi a pessoa à força (ADPF 976)','Abrigo improvisado tratado como moradia',
+  'Pertences não apreendidos: depositário fiel indicado','REDS: marquei "pessoa em situação de rua" (envolvido) ou Alvo 0117 (vítima)','Encaminhei ao Centro POP / assistência social, se ela quis']},
 ],
 
 /* ---------- Perguntas frequentes (respostas com base no acervo) ---------- */
 faq: [
+ { p:'Como agir na abordagem a pessoa idosa?', chaves:'idoso idosa velho velhinho terceira idade estatuto do idoso 60 anos abandonado sozinho',
+   r:'Pessoa idosa é quem tem **60 anos ou mais** (Estatuto do Idoso, Lei nº 10.741/03), com prioridade absoluta na proteção. Na intervenção: observar a **idade e as condições de saúde**; sempre que possível, garantir o **acompanhamento por familiar** ou pessoa indicada por ela; fazer a busca pessoal **sem constrangimentos desnecessários**; e informar o idoso sobre a condução (local e providências). O acervo não tem POP específico para idoso abandonado: a norma de referência é o Estatuto do Idoso.',
+   ref:[{k:'d055',p:'110'}]},
+ { p:'Como agir com morador de rua ocupando calçada ou porta de comércio?', chaves:'morador de rua mendigo situação de rua calçada porta loja comércio garagem ocupação retirar pertences',
+   r:'Realizar a abordagem, **sopesar os direitos em conflito** e explicar que a ocupação não pode impedir o direito de terceiros, determinando que **realoque seus pertences**. É **proibido recolher pertences à força ou remover a pessoa compulsoriamente** (STF, ADPF 976). Havendo infração penal, adotar as medidas e registrar no REDS.',
+   ref:[{k:'d219',p:'4-5'}]},
  { p:'Quem deve atender pessoa em surto de saúde mental?', chaves:'surto saúde mental psiquiátrico samu atender quem atende',
    r:'O atendimento cabe **prioritariamente ao SAMU 192** e, na ausência dele, ao Corpo de Bombeiros. A PM é empenhada quando há **risco iminente** à vida ou à integridade física, sempre com acionamento simultâneo da saúde, ou quando os profissionais de saúde pedem apoio. Sem risco iminente, a equipe isola o local, mantém distância e pede ao COPOM o acionamento do serviço de saúde.', ref:[{k:'d199',p:'1-3'}]},
  { p:'Cabe TCO em violência doméstica contra a mulher?', chaves:'tco violência doméstica mulher termo circunstanciado',
@@ -681,6 +721,16 @@ window.CONTEUDO.folders = {
       { ic: 'pessoas', t: 'Treinamento', d: 'O tema faz parte do Treinamento Tático das Unidades.' } ],
     nao: [],
     dest: 'Natureza certa, registro correto.', norma: 'Memorando nº 30.002.3/2026 – EMPM' },
+  rua: { heroi: 'casa', intro: 'Pessoa em situação de rua tem os mesmos direitos de todos. Estar na rua não é crime nem motivo de suspeita.',
+    cards: [
+      { ic: 'conversa', t: 'Respeito', d: 'Aborde com profissionalismo e explique o motivo da ação.' },
+      { ic: 'alerta', t: 'Segurança', d: 'Atenção à possibilidade de surto ou uso de drogas.' },
+      { ic: 'balanca', t: 'Busca pessoal', d: 'Só com fundada suspeita ou flagrante, usando luvas.' },
+      { ic: 'casa', t: 'Abrigo é moradia', d: 'O abrigo improvisado é equiparado a domicílio.' },
+      { ic: 'maos', t: 'Pertences', d: 'Não recolha bens nem remova a pessoa à força.' },
+      { ic: 'documento', t: 'REDS', d: 'Marque "pessoa em situação de rua" e encaminhe ao Centro POP se ela quiser.' } ],
+    nao: ['Não remova nem transporte a pessoa à força', 'Não apreenda pertences, salvo produto ou instrumento de crime'],
+    dest: 'Dignidade primeiro: abordagem é contato, não suspeita.', norma: 'POP nº 1.03.054/2025 – EMPM' },
   seguranca: { heroi: 'colete', intro: 'O policial precisa voltar para casa. Equipamento certo, bem usado, salva vidas.',
     cards: [
       { ic: 'prancheta', t: 'Checklist', d: 'Confira os equipamentos antes de assumir o serviço.' },
